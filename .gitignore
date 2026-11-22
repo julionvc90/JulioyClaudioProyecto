@@ -20,3 +20,6 @@ backend/**/target/
 backend/**/data/
 *.mv.db
 *.trace.db
+
+# Archivos locales
+.kotlin/
