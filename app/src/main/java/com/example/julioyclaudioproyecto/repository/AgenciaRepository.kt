@@ -6,6 +6,7 @@ import androidx.core.content.contentValuesOf
 import com.example.julioyclaudioproyecto.data.model.*
 import com.example.julioyclaudioproyecto.local.AgenciaDbHelper
 
+/** Acceso a la base de datos SQLite local de la agencia. */
 class AgenciaRepository(private val helper: AgenciaDbHelper) {
 
     private companion object {
@@ -34,6 +35,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         return if (isNull(idx)) null else getLong(idx)
     }
 
+    /** Ejecuta una consulta SQL y convierte cada fila con la función map. */
     private fun <T> query(sql: String, args: List<String> = emptyList(), map: (Cursor) -> T): List<T> =
         helper.readableDatabase.rawQuery(sql, args.toTypedArray()).use { c ->
             val out = ArrayList<T>()
@@ -64,25 +66,31 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         referenceCost = i("reference_cost")
     )
 
+    /** Consulta oportunidades con datos de su evento, organización y responsable. */
     private fun queryViews(where: String, args: List<String> = emptyList()): List<OpportunityView> {
         val sql = OPP_SELECT + (if (where.isBlank()) "" else " WHERE $where") + " ORDER BY e.start_date ASC"
         return query(sql, args) { it.toView() }
     }
 
+    /** Valida email y contraseña; retorna el usuario activo o null. */
     fun login(email: String, password: String): User? =
         query(
             "SELECT * FROM users WHERE LOWER(email) = LOWER(?) AND password = ? AND active = 1 LIMIT 1",
             listOf(email, password)
         ) { it.toUser() }.firstOrNull()
 
+    /** Busca un usuario activo por id. */
     fun getUser(id: Int): User? =
         query("SELECT * FROM users WHERE id = ? AND active = 1", listOf(id.toString())) { it.toUser() }.firstOrNull()
 
+    /** Lista los usuarios activos ordenados por nombre. */
     fun users(): List<User> = query("SELECT * FROM users WHERE active = 1 ORDER BY name") { it.toUser() }
 
+    /** Lista las regiones distintas donde hay eventos. */
     fun regions(): List<String> =
         query("SELECT DISTINCT region FROM events ORDER BY region") { it.s("region") }
 
+    /** Lista las oportunidades que cumplen el filtro indicado. */
     fun opportunities(f: OppFilter): List<OpportunityView> {
         val where = mutableListOf<String>()
         val args = mutableListOf<String>()
@@ -104,6 +112,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         return queryViews(where.joinToString(" AND "), args)
     }
 
+    /** Crea el evento y la oportunidad en una transacción y registra el estado inicial. */
     fun createOpportunity(n: NewOpportunity, userId: Int): Long {
         val db = helper.writableDatabase
         db.beginTransaction()
@@ -141,6 +150,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         }
     }
 
+    /** Actualiza la oportunidad y su evento en una transacción. */
     fun updateOpportunity(oppId: Int, n: NewOpportunity) {
         val db = helper.writableDatabase
         db.beginTransaction()
@@ -173,6 +183,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         }
     }
 
+    /** Elimina la oportunidad y su evento si ya no tiene otras oportunidades. */
     fun deleteOpportunity(oppId: Int) {
         val db = helper.writableDatabase
         db.beginTransaction()
@@ -192,6 +203,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         }
     }
 
+    /** Arma el detalle completo de una oportunidad. */
     fun detail(id: Int): OpportunityDetail? {
         val view = queryViews("o.id = ?", listOf(id.toString())).firstOrNull() ?: return null
         val event = event(view.eventId) ?: return null
@@ -199,9 +211,11 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         return OpportunityDetail(view, event, org, contacts(org.id), followUps(id), statusChanges(id), result(id))
     }
 
+    /** Busca un evento por id. */
     fun event(id: Int): Event? =
         query("SELECT * FROM events WHERE id = ?", listOf(id.toString())) { it.toEvent() }.firstOrNull()
 
+    /** Cambia el estado y guarda el cambio en el historial. */
     fun updateStatus(oppId: Int, newStatus: String, userId: Int) {
         val db = helper.writableDatabase
         db.beginTransaction()
@@ -225,6 +239,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         }
     }
 
+    /** Cambia la prioridad de una oportunidad. */
     fun updatePriority(oppId: Int, priority: String) {
         helper.writableDatabase.update(
             "opportunities",
@@ -233,6 +248,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         )
     }
 
+    /** Cambia el responsable de una oportunidad. */
     fun assign(oppId: Int, userId: Int) {
         helper.writableDatabase.update(
             "opportunities",
@@ -241,6 +257,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         )
     }
 
+    /** Lista los seguimientos de una oportunidad, del más reciente al más antiguo. */
     fun followUps(oppId: Int): List<FollowUp> = query(
         """SELECT f.id AS id, f.opportunity_id AS opportunity_id, f.user_id AS user_id, u.name AS user_name,
                   f.action_type AS action_type, f.action_date AS action_date, f.outcome AS outcome,
@@ -258,6 +275,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         )
     }
 
+    /** Registra un seguimiento y actualiza la fecha de la oportunidad. */
     fun addFollowUp(n: NewFollowUp) {
         val db = helper.writableDatabase
         val now = System.currentTimeMillis()
@@ -282,6 +300,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         }
     }
 
+    /** Marca como hecha la próxima acción de un seguimiento. */
     fun completeNext(followUpId: Int) {
         helper.writableDatabase.update(
             "follow_ups", contentValuesOf("next_done" to 1),
@@ -289,10 +308,12 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         )
     }
 
+    /** Elimina un seguimiento. */
     fun deleteFollowUp(id: Int) {
         helper.writableDatabase.delete("follow_ups", "id = ?", arrayOf(id.toString()))
     }
 
+    /** Lista el historial de cambios de estado de una oportunidad. */
     fun statusChanges(oppId: Int): List<StatusChange> = query(
         """SELECT s.id AS id, s.from_status AS from_status, s.to_status AS to_status,
                   s.change_date AS change_date, u.name AS user_name
@@ -303,6 +324,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         StatusChange(c.i("id"), c.s("from_status"), c.s("to_status"), c.l("change_date"), c.s("user_name"))
     }
 
+    /** Obtiene el resultado de la activación, si existe. */
     fun result(oppId: Int): ActivationResult? = query(
         "SELECT * FROM activation_results WHERE opportunity_id = ?", listOf(oppId.toString())
     ) { c ->
@@ -313,6 +335,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         )
     }.firstOrNull()
 
+    /** Guarda o reemplaza el resultado de la activación. */
     fun saveResult(r: ActivationResult) {
         helper.writableDatabase.insertWithOnConflict(
             "activation_results", null,
@@ -325,6 +348,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         )
     }
 
+    /** Calcula las alertas: eventos próximos, sin contacto, en espera y acciones vencidas o por vencer. */
     fun alerts(now: Long): AlertsData {
         val upcoming = queryViews("e.start_date BETWEEN $now AND ${now + 14 * DAY} AND o.status NOT IN $CLOSED")
         val withoutContact = queryViews(
@@ -349,11 +373,14 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         )
     }
 
+    /** Lista todas las organizaciones. */
     fun organizations(): List<Organization> = query("SELECT * FROM organizations ORDER BY name") { it.toOrg() }
 
+    /** Busca una organización por id. */
     fun organization(id: Int): Organization? =
         query("SELECT * FROM organizations WHERE id = ?", listOf(id.toString())) { it.toOrg() }.firstOrNull()
 
+    /** Inserta una organización y retorna su id. */
     fun insertOrganization(name: String, type: String, industry: String, commune: String, region: String): Long =
         helper.writableDatabase.insertOrThrow(
             "organizations", null,
@@ -361,6 +388,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
                 "commune" to commune, "region" to region)
         )
 
+    /** Actualiza los datos de una organización. */
     fun updateOrganization(id: Int, name: String, type: String, industry: String, commune: String, region: String) {
         helper.writableDatabase.update(
             "organizations",
@@ -370,6 +398,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         )
     }
 
+    /** Elimina la organización si no tiene eventos; retorna false si no se pudo. */
     fun deleteOrganization(id: Int): Boolean {
         val db = helper.writableDatabase
         val events = db.rawQuery("SELECT COUNT(*) FROM events WHERE organization_id = ?", arrayOf(id.toString()))
@@ -379,11 +408,14 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         return true
     }
 
+    /** Lista todos los contactos. */
     fun allContacts(): List<Contact> = query("SELECT * FROM contacts ORDER BY name") { it.toContact() }
 
+    /** Lista los contactos de una organización. */
     fun contacts(orgId: Int): List<Contact> =
         query("SELECT * FROM contacts WHERE organization_id = ? ORDER BY name", listOf(orgId.toString())) { it.toContact() }
 
+    /** Inserta un contacto y retorna su id. */
     fun insertContact(orgId: Int, name: String, title: String, area: String, email: String, phone: String): Long =
         helper.writableDatabase.insertOrThrow(
             "contacts", null,
@@ -391,6 +423,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
                 "area" to area, "email" to email, "phone" to phone)
         )
 
+    /** Actualiza los datos de un contacto. */
     fun updateContact(id: Int, name: String, title: String, area: String, email: String, phone: String) {
         helper.writableDatabase.update(
             "contacts",
@@ -400,6 +433,7 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         )
     }
 
+    /** Elimina un contacto. */
     fun deleteContact(id: Int) {
         helper.writableDatabase.delete("contacts", "id = ?", arrayOf(id.toString()))
     }
