@@ -181,30 +181,6 @@ class AppViewModel(
         }
     }
 
-    fun deleteFollowUp(followUpId: Int, oppId: Int) =
-        write(oppId, "Acción eliminada") { repo.deleteFollowUp(followUpId) }
-
-    fun updateOrganization(id: Int, name: String, type: String, industry: String, commune: String, region: String) =
-        write(null, "Organización actualizada") { repo.updateOrganization(id, name, type, industry, commune, region) }
-
-    fun deleteOrganization(id: Int) {
-        viewModelScope.launch {
-            val result = withContext(io) { runCatching { repo.deleteOrganization(id) } }
-            message = when {
-                result.isFailure -> "No se pudo eliminar la organización"
-                result.getOrNull() == false -> "No se puede eliminar: la organización tiene eventos asociados"
-                else -> "Organización eliminada"
-            }
-            refreshAll()
-        }
-    }
-
-    fun updateContact(id: Int, name: String, title: String, area: String, email: String, phone: String) =
-        write(null, "Contacto actualizado") { repo.updateContact(id, name, title, area, email, phone) }
-
-    fun deleteContact(id: Int) =
-        write(null, "Contacto eliminado") { repo.deleteContact(id) }
-
     fun changeStatus(oppId: Int, status: OpportunityStatus) {
         val user = currentUser ?: return
         write(oppId, "Estado actualizado") { repo.updateStatus(oppId, status.name, user.id) }
@@ -232,6 +208,9 @@ class AppViewModel(
     fun completeNext(followUpId: Int, oppId: Int) =
         write(oppId, "Seguimiento marcado como hecho") { repo.completeNext(followUpId) }
 
+    fun deleteFollowUp(followUpId: Int, oppId: Int) =
+        write(oppId, "Acción eliminada") { repo.deleteFollowUp(followUpId) }
+
     fun saveResult(result: ActivationResult) {
         val user = currentUser ?: return
         write(result.opportunityId, "Resultado registrado") {
@@ -243,6 +222,27 @@ class AppViewModel(
     fun addOrganization(name: String, type: String, industry: String, commune: String, region: String) =
         write(null, "Organización registrada") { repo.insertOrganization(name, type, industry, commune, region) }
 
+    fun updateOrganization(id: Int, name: String, type: String, industry: String, commune: String, region: String) =
+        write(null, "Organización actualizada") { repo.updateOrganization(id, name, type, industry, commune, region) }
+
+    fun deleteOrganization(id: Int) {
+        viewModelScope.launch {
+            val result = withContext(io) { runCatching { repo.deleteOrganization(id) } }
+            message = when {
+                result.isFailure -> "No se pudo eliminar la organización"
+                result.getOrNull() == false -> "No se puede eliminar: la organización tiene eventos asociados"
+                else -> "Organización eliminada"
+            }
+            refreshAll()
+        }
+    }
+
     fun addContact(orgId: Int, name: String, title: String, area: String, email: String, phone: String) =
         write(null, "Contacto registrado") { repo.insertContact(orgId, name, title, area, email, phone) }
+
+    fun updateContact(id: Int, name: String, title: String, area: String, email: String, phone: String) =
+        write(null, "Contacto actualizado") { repo.updateContact(id, name, title, area, email, phone) }
+
+    fun deleteContact(id: Int) =
+        write(null, "Contacto eliminado") { repo.deleteContact(id) }
 }
