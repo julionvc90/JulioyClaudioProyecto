@@ -21,6 +21,7 @@ private class Snapshot(
     val regions: List<String>
 )
 
+/** ViewModel principal: maneja la sesión, la navegación y los datos de la app. */
 class AppViewModel(
     private val repo: AgenciaRepository,
     private val io: CoroutineDispatcher = Dispatchers.IO
@@ -51,6 +52,7 @@ class AppViewModel(
     var message by mutableStateOf<String?>(null)
         private set
 
+    /** Inicia la sesión del usuario y carga los datos de la pantalla principal. */
     fun start(user: User) {
         currentUser = user
         route = Route.Home
@@ -60,6 +62,7 @@ class AppViewModel(
         refreshAll()
     }
 
+    /** Limpia el estado al cerrar sesión. */
     fun reset() {
         currentUser = null
         route = Route.Home
@@ -69,25 +72,30 @@ class AppViewModel(
         detail = null
     }
 
+    /** Marca como mostrado el mensaje actual (Toast). */
     fun consumeMessage() {
         message = null
     }
 
+    /** Navega al detalle de una oportunidad. */
     fun openDetail(id: Int) {
         detail = null
         route = Route.Detail(id)
         loadDetail(id)
     }
 
+    /** Navega al formulario para crear una oportunidad. */
     fun openNew() {
         route = Route.NewOpportunity
     }
 
+    /** Navega al formulario para editar una oportunidad existente. */
     fun openEdit(id: Int) {
         if (detail?.view?.id != id) loadDetail(id)
         route = Route.EditOpportunity(id)
     }
 
+    /** Vuelve a la pantalla anterior. */
     fun back() {
         val r = route
         if (r is Route.EditOpportunity) {
@@ -98,11 +106,13 @@ class AppViewModel(
         }
     }
 
+    /** Aplica un nuevo filtro al listado de oportunidades. */
     fun updateFilter(newFilter: OppFilter) {
         filter = newFilter
         refreshAll()
     }
 
+    /** Recarga oportunidades, alertas, organizaciones, contactos, usuarios y regiones. */
     fun refreshAll() {
         if (currentUser == null) return
         val f = filter
@@ -126,12 +136,14 @@ class AppViewModel(
         }
     }
 
+    /** Carga el detalle completo de una oportunidad. */
     private fun loadDetail(id: Int) {
         viewModelScope.launch {
             detail = withContext(io) { repo.detail(id) }
         }
     }
 
+    /** Ejecuta una escritura en segundo plano, muestra el mensaje y refresca los datos. */
     private fun write(oppId: Int?, okMessage: String, block: () -> Unit) {
         viewModelScope.launch {
             val ok = withContext(io) { runCatching { block() }.isSuccess }
@@ -142,6 +154,7 @@ class AppViewModel(
         }
     }
 
+    /** Registra una nueva oportunidad junto a su evento. */
     fun createOpportunity(data: NewOpportunity) {
         val user = currentUser ?: return
         viewModelScope.launch {
@@ -159,6 +172,7 @@ class AppViewModel(
         }
     }
 
+    /** Actualiza los datos de una oportunidad y su evento. */
     fun updateOpportunity(oppId: Int, data: NewOpportunity) {
         viewModelScope.launch {
             val ok = withContext(io) { runCatching { repo.updateOpportunity(oppId, data) }.isSuccess }
@@ -169,6 +183,7 @@ class AppViewModel(
         }
     }
 
+    /** Elimina una oportunidad y vuelve al inicio. */
     fun deleteOpportunity(oppId: Int) {
         viewModelScope.launch {
             val ok = withContext(io) { runCatching { repo.deleteOpportunity(oppId) }.isSuccess }
@@ -181,17 +196,21 @@ class AppViewModel(
         }
     }
 
+    /** Cambia el estado de la oportunidad y lo registra en el historial. */
     fun changeStatus(oppId: Int, status: OpportunityStatus) {
         val user = currentUser ?: return
         write(oppId, "Estado actualizado") { repo.updateStatus(oppId, status.name, user.id) }
     }
 
+    /** Cambia la prioridad de la oportunidad. */
     fun changePriority(oppId: Int, priority: Priority) =
         write(oppId, "Prioridad actualizada") { repo.updatePriority(oppId, priority.name) }
 
+    /** Asigna un responsable a la oportunidad. */
     fun assign(oppId: Int, userId: Int) =
         write(oppId, "Responsable asignado") { repo.assign(oppId, userId) }
 
+    /** Registra una acción de seguimiento y sugiere el siguiente estado si corresponde. */
     fun addFollowUp(
         oppId: Int, type: ActionType, result: String, nextAction: String, nextDate: Long?, notes: String
     ) {
@@ -205,12 +224,15 @@ class AppViewModel(
         }
     }
 
+    /** Marca como hecha la próxima acción de un seguimiento. */
     fun completeNext(followUpId: Int, oppId: Int) =
         write(oppId, "Seguimiento marcado como hecho") { repo.completeNext(followUpId) }
 
+    /** Elimina una acción de seguimiento. */
     fun deleteFollowUp(followUpId: Int, oppId: Int) =
         write(oppId, "Acción eliminada") { repo.deleteFollowUp(followUpId) }
 
+    /** Guarda el resultado de la activación y marca la oportunidad como realizada. */
     fun saveResult(result: ActivationResult) {
         val user = currentUser ?: return
         write(result.opportunityId, "Resultado registrado") {
@@ -219,12 +241,15 @@ class AppViewModel(
         }
     }
 
+    /** Registra una nueva organización. */
     fun addOrganization(name: String, type: String, industry: String, commune: String, region: String) =
         write(null, "Organización registrada") { repo.insertOrganization(name, type, industry, commune, region) }
 
+    /** Actualiza los datos de una organización. */
     fun updateOrganization(id: Int, name: String, type: String, industry: String, commune: String, region: String) =
         write(null, "Organización actualizada") { repo.updateOrganization(id, name, type, industry, commune, region) }
 
+    /** Elimina una organización si no tiene eventos asociados. */
     fun deleteOrganization(id: Int) {
         viewModelScope.launch {
             val result = withContext(io) { runCatching { repo.deleteOrganization(id) } }
@@ -237,12 +262,15 @@ class AppViewModel(
         }
     }
 
+    /** Registra un contacto dentro de una organización. */
     fun addContact(orgId: Int, name: String, title: String, area: String, email: String, phone: String) =
         write(null, "Contacto registrado") { repo.insertContact(orgId, name, title, area, email, phone) }
 
+    /** Actualiza los datos de un contacto. */
     fun updateContact(id: Int, name: String, title: String, area: String, email: String, phone: String) =
         write(null, "Contacto actualizado") { repo.updateContact(id, name, title, area, email, phone) }
 
+    /** Elimina un contacto. */
     fun deleteContact(id: Int) =
         write(null, "Contacto eliminado") { repo.deleteContact(id) }
 }
