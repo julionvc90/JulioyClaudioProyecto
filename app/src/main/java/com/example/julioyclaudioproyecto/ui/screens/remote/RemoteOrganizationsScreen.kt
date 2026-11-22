@@ -1,4 +1,4 @@
-package com.example.julioyclaudioproyecto.ui.screens
+package com.example.julioyclaudioproyecto.ui.screens.remote
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +27,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.julioyclaudioproyecto.data.model.RemoteOrganization
 import com.example.julioyclaudioproyecto.viewmodel.RemoteOrganizationViewModel
+import com.example.julioyclaudioproyecto.ui.screens.common.AppTextField
+import com.example.julioyclaudioproyecto.ui.screens.common.ConfirmDialog
 
 @Composable
 fun RemoteOrganizationsScreen(vm: RemoteOrganizationViewModel) {

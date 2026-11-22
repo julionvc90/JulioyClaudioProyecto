@@ -1,4 +1,4 @@
-package com.example.julioyclaudioproyecto.ui.screens
+package com.example.julioyclaudioproyecto.ui.screens.profile
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.julioyclaudioproyecto.viewmodel.AppViewModel
+import com.example.julioyclaudioproyecto.ui.screens.common.InfoRow
 
 @Composable
 fun ProfileTab(vm: AppViewModel, onLogout: () -> Unit) {

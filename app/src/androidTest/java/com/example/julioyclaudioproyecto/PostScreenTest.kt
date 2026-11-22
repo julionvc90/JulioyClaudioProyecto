@@ -7,7 +7,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import com.example.julioyclaudioproyecto.data.model.Post
-import com.example.julioyclaudioproyecto.ui.screens.PostScreen
+import com.example.julioyclaudioproyecto.ui.screens.remote.PostScreen
 import com.example.julioyclaudioproyecto.viewmodel.PostViewModel
 import org.junit.Rule
 import org.junit.Test

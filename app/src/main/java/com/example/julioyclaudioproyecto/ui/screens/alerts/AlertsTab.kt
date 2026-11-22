@@ -1,4 +1,4 @@
-package com.example.julioyclaudioproyecto.ui.screens
+package com.example.julioyclaudioproyecto.ui.screens.alerts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +21,8 @@ import com.example.julioyclaudioproyecto.data.model.Dates
 import com.example.julioyclaudioproyecto.data.model.OpportunityView
 import com.example.julioyclaudioproyecto.data.model.PendingAction
 import com.example.julioyclaudioproyecto.viewmodel.AppViewModel
+import com.example.julioyclaudioproyecto.ui.screens.common.OpportunityCard
+import com.example.julioyclaudioproyecto.ui.screens.common.SectionTitle
 
 @Composable
 fun AlertsTab(vm: AppViewModel) {

@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.example.julioyclaudioproyecto.ui.screens
+package com.example.julioyclaudioproyecto.ui.screens.opportunities
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -35,6 +35,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.julioyclaudioproyecto.data.model.*
 import com.example.julioyclaudioproyecto.viewmodel.AppViewModel
+import com.example.julioyclaudioproyecto.ui.screens.common.AppTextField
+import com.example.julioyclaudioproyecto.ui.screens.common.ConfirmDialog
+import com.example.julioyclaudioproyecto.ui.screens.common.DropdownField
+import com.example.julioyclaudioproyecto.ui.screens.common.InfoRow
+import com.example.julioyclaudioproyecto.ui.screens.common.SectionTitle
+import com.example.julioyclaudioproyecto.ui.screens.common.StatusTag
 
 @Composable
 fun DetailScreen(vm: AppViewModel, id: Int) {

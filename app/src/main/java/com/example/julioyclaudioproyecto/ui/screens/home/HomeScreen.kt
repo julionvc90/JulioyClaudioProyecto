@@ -1,4 +1,4 @@
-package com.example.julioyclaudioproyecto.ui.screens
+package com.example.julioyclaudioproyecto.ui.screens.home
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -13,6 +13,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.julioyclaudioproyecto.viewmodel.AppViewModel
 import com.example.julioyclaudioproyecto.viewmodel.RemoteViewModels
+import com.example.julioyclaudioproyecto.ui.screens.alerts.AlertsTab
+import com.example.julioyclaudioproyecto.ui.screens.opportunities.OpportunitiesTab
+import com.example.julioyclaudioproyecto.ui.screens.organizations.OrganizationsTab
+import com.example.julioyclaudioproyecto.ui.screens.profile.ProfileTab
+import com.example.julioyclaudioproyecto.ui.screens.remote.RemoteTab
 
 private data class TabItem(val icon: String, val label: String)
 

@@ -1,4 +1,4 @@
-package com.example.julioyclaudioproyecto.ui.screens
+package com.example.julioyclaudioproyecto.ui.screens.remote
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -29,6 +29,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.julioyclaudioproyecto.data.model.RemoteOpportunity
 import com.example.julioyclaudioproyecto.viewmodel.RemoteOpportunityViewModel
+import com.example.julioyclaudioproyecto.ui.screens.common.AppTextField
+import com.example.julioyclaudioproyecto.ui.screens.common.ConfirmDialog
+import com.example.julioyclaudioproyecto.ui.screens.common.DropdownField
 
 private val estados = listOf("CONTACTO_PENDIENTE", "PROPUESTA_ENVIADA", "EN_ESPERA", "CONFIRMADA", "CERRADA")
 private val prioridades = listOf("ALTA", "MEDIA", "BAJA")

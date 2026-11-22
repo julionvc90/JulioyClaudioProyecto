@@ -16,6 +16,10 @@ import com.example.julioyclaudioproyecto.viewmodel.AppViewModel
 import com.example.julioyclaudioproyecto.viewmodel.AuthViewModel
 import com.example.julioyclaudioproyecto.viewmodel.RemoteViewModels
 import com.example.julioyclaudioproyecto.viewmodel.Route
+import com.example.julioyclaudioproyecto.ui.screens.home.HomeScreen
+import com.example.julioyclaudioproyecto.ui.screens.login.LoginScreen
+import com.example.julioyclaudioproyecto.ui.screens.opportunities.DetailScreen
+import com.example.julioyclaudioproyecto.ui.screens.opportunities.OpportunityFormScreen
 
 @Composable
 fun AppRoot(auth: AuthViewModel, app: AppViewModel, remote: RemoteViewModels) {

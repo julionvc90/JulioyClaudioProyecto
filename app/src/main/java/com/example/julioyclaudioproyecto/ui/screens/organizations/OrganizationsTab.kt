@@ -1,4 +1,4 @@
-package com.example.julioyclaudioproyecto.ui.screens
+package com.example.julioyclaudioproyecto.ui.screens.organizations
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,6 +29,10 @@ import com.example.julioyclaudioproyecto.data.model.Catalog
 import com.example.julioyclaudioproyecto.data.model.Contact
 import com.example.julioyclaudioproyecto.data.model.Organization
 import com.example.julioyclaudioproyecto.viewmodel.AppViewModel
+import com.example.julioyclaudioproyecto.ui.screens.common.AppTextField
+import com.example.julioyclaudioproyecto.ui.screens.common.ConfirmDialog
+import com.example.julioyclaudioproyecto.ui.screens.common.DropdownField
+import com.example.julioyclaudioproyecto.ui.screens.common.SectionTitle
 
 @Composable
 fun OrganizationsTab(vm: AppViewModel) {

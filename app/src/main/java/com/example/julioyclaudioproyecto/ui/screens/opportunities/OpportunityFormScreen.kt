@@ -1,6 +1,6 @@
 @file:OptIn(ExperimentalMaterial3Api::class)
 
-package com.example.julioyclaudioproyecto.ui.screens
+package com.example.julioyclaudioproyecto.ui.screens.opportunities
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -27,6 +27,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.julioyclaudioproyecto.data.model.*
 import com.example.julioyclaudioproyecto.viewmodel.AppViewModel
+import com.example.julioyclaudioproyecto.ui.screens.common.AppTextField
+import com.example.julioyclaudioproyecto.ui.screens.common.DropdownField
+import com.example.julioyclaudioproyecto.ui.screens.common.SectionTitle
 
 @Composable
 fun OpportunityFormScreen(vm: AppViewModel, editing: OpportunityDetail? = null) {

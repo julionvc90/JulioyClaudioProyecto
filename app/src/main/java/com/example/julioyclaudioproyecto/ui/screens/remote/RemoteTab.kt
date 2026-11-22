@@ -1,4 +1,4 @@
-package com.example.julioyclaudioproyecto.ui.screens
+package com.example.julioyclaudioproyecto.ui.screens.remote
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Tab
