@@ -51,12 +51,21 @@ Quedan pendientes: notificaciones locales (ver Próximos pasos).
 app/src/main/java/com/example/julioyclaudioproyecto/
 ├── MainActivity.kt          Punto de entrada: crea el repositorio y los ViewModels
 ├── data/
-│   └── model/               MODEL: modelos, DTOs remotos (Post, RemoteOpportunity...), reglas y fechas
+│   └── model/               MODEL: un archivo por modelo, enum o DTO remoto, más reglas y fechas
 ├── local/                   Base SQLite con datos ficticios y sesión
 ├── remote/                  Retrofit: ApiService (jsonplaceholder), OportunidadesApi, OrganizacionesApi
 ├── repository/              AgenciaRepository (SQLite), PostRepository y repositorios remotos
 ├── ui/
-│   ├── screens/             VIEW: pantallas y componentes en Jetpack Compose
+│   ├── screens/             VIEW: pantallas en Jetpack Compose, una carpeta por sección
+│   │   ├── AppRoot.kt       Decide entre login y la app según la sesión
+│   │   ├── login/           Inicio de sesión
+│   │   ├── home/            Pantalla principal con la barra de pestañas
+│   │   ├── opportunities/   Listado, detalle y formulario de oportunidades
+│   │   ├── alerts/          Alertas internas
+│   │   ├── organizations/   Organizaciones y contactos
+│   │   ├── remote/          Microservicios y API externa (posts)
+│   │   ├── profile/         Cuenta del usuario y cierre de sesión
+│   │   └── common/          Componentes compartidos
 │   └── theme/               Tema Material 3
 └── viewmodel/               VIEWMODEL: App, Auth, Post, RemoteOpportunity, RemoteOrganization, fábricas y navegación
 ```
