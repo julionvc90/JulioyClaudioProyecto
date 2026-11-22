@@ -80,33 +80,6 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
 
     fun users(): List<User> = query("SELECT * FROM users WHERE active = 1 ORDER BY name") { it.toUser() }
 
-    fun organizations(): List<Organization> = query("SELECT * FROM organizations ORDER BY name") { it.toOrg() }
-
-    fun organization(id: Int): Organization? =
-        query("SELECT * FROM organizations WHERE id = ?", listOf(id.toString())) { it.toOrg() }.firstOrNull()
-
-    fun allContacts(): List<Contact> = query("SELECT * FROM contacts ORDER BY name") { it.toContact() }
-
-    fun contacts(orgId: Int): List<Contact> =
-        query("SELECT * FROM contacts WHERE organization_id = ? ORDER BY name", listOf(orgId.toString())) { it.toContact() }
-
-    fun insertOrganization(name: String, type: String, industry: String, commune: String, region: String): Long =
-        helper.writableDatabase.insertOrThrow(
-            "organizations", null,
-            contentValuesOf("name" to name, "type" to type, "industry" to industry,
-                "commune" to commune, "region" to region)
-        )
-
-    fun insertContact(orgId: Int, name: String, title: String, area: String, email: String, phone: String): Long =
-        helper.writableDatabase.insertOrThrow(
-            "contacts", null,
-            contentValuesOf("organization_id" to orgId, "name" to name, "job_title" to title,
-                "area" to area, "email" to email, "phone" to phone)
-        )
-
-    fun event(id: Int): Event? =
-        query("SELECT * FROM events WHERE id = ?", listOf(id.toString())) { it.toEvent() }.firstOrNull()
-
     fun regions(): List<String> =
         query("SELECT DISTINCT region FROM events ORDER BY region") { it.s("region") }
 
@@ -168,45 +141,6 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         }
     }
 
-    fun updateStatus(oppId: Int, newStatus: String, userId: Int) {
-        val db = helper.writableDatabase
-        db.beginTransaction()
-        try {
-            val old = db.rawQuery("SELECT status FROM opportunities WHERE id = ?", arrayOf(oppId.toString()))
-                .use { if (it.moveToFirst()) it.getString(0) else null } ?: return
-            if (old == newStatus) return
-            val now = System.currentTimeMillis()
-            db.update(
-                "opportunities", contentValuesOf("status" to newStatus, "last_update" to now),
-                "id = ?", arrayOf(oppId.toString())
-            )
-            db.insertOrThrow(
-                "status_changes", null,
-                contentValuesOf("opportunity_id" to oppId, "from_status" to old, "to_status" to newStatus,
-                    "change_date" to now, "user_id" to userId)
-            )
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
-        }
-    }
-
-    fun updatePriority(oppId: Int, priority: String) {
-        helper.writableDatabase.update(
-            "opportunities",
-            contentValuesOf("priority" to priority, "last_update" to System.currentTimeMillis()),
-            "id = ?", arrayOf(oppId.toString())
-        )
-    }
-
-    fun assign(oppId: Int, userId: Int) {
-        helper.writableDatabase.update(
-            "opportunities",
-            contentValuesOf("responsible_id" to userId, "last_update" to System.currentTimeMillis()),
-            "id = ?", arrayOf(oppId.toString())
-        )
-    }
-
     fun updateOpportunity(oppId: Int, n: NewOpportunity) {
         val db = helper.writableDatabase
         db.beginTransaction()
@@ -258,39 +192,53 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         }
     }
 
-    fun updateOrganization(id: Int, name: String, type: String, industry: String, commune: String, region: String) {
-        helper.writableDatabase.update(
-            "organizations",
-            contentValuesOf("name" to name, "type" to type, "industry" to industry,
-                "commune" to commune, "region" to region),
-            "id = ?", arrayOf(id.toString())
-        )
+    fun detail(id: Int): OpportunityDetail? {
+        val view = queryViews("o.id = ?", listOf(id.toString())).firstOrNull() ?: return null
+        val event = event(view.eventId) ?: return null
+        val org = organization(event.organizationId) ?: return null
+        return OpportunityDetail(view, event, org, contacts(org.id), followUps(id), statusChanges(id), result(id))
     }
 
-    fun deleteOrganization(id: Int): Boolean {
+    fun event(id: Int): Event? =
+        query("SELECT * FROM events WHERE id = ?", listOf(id.toString())) { it.toEvent() }.firstOrNull()
+
+    fun updateStatus(oppId: Int, newStatus: String, userId: Int) {
         val db = helper.writableDatabase
-        val events = db.rawQuery("SELECT COUNT(*) FROM events WHERE organization_id = ?", arrayOf(id.toString()))
-            .use { if (it.moveToFirst()) it.getInt(0) else 0 }
-        if (events > 0) return false
-        db.delete("organizations", "id = ?", arrayOf(id.toString()))
-        return true
+        db.beginTransaction()
+        try {
+            val old = db.rawQuery("SELECT status FROM opportunities WHERE id = ?", arrayOf(oppId.toString()))
+                .use { if (it.moveToFirst()) it.getString(0) else null } ?: return
+            if (old == newStatus) return
+            val now = System.currentTimeMillis()
+            db.update(
+                "opportunities", contentValuesOf("status" to newStatus, "last_update" to now),
+                "id = ?", arrayOf(oppId.toString())
+            )
+            db.insertOrThrow(
+                "status_changes", null,
+                contentValuesOf("opportunity_id" to oppId, "from_status" to old, "to_status" to newStatus,
+                    "change_date" to now, "user_id" to userId)
+            )
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
     }
 
-    fun updateContact(id: Int, name: String, title: String, area: String, email: String, phone: String) {
+    fun updatePriority(oppId: Int, priority: String) {
         helper.writableDatabase.update(
-            "contacts",
-            contentValuesOf("name" to name, "job_title" to title, "area" to area,
-                "email" to email, "phone" to phone),
-            "id = ?", arrayOf(id.toString())
+            "opportunities",
+            contentValuesOf("priority" to priority, "last_update" to System.currentTimeMillis()),
+            "id = ?", arrayOf(oppId.toString())
         )
     }
 
-    fun deleteContact(id: Int) {
-        helper.writableDatabase.delete("contacts", "id = ?", arrayOf(id.toString()))
-    }
-
-    fun deleteFollowUp(id: Int) {
-        helper.writableDatabase.delete("follow_ups", "id = ?", arrayOf(id.toString()))
+    fun assign(oppId: Int, userId: Int) {
+        helper.writableDatabase.update(
+            "opportunities",
+            contentValuesOf("responsible_id" to userId, "last_update" to System.currentTimeMillis()),
+            "id = ?", arrayOf(oppId.toString())
+        )
     }
 
     fun followUps(oppId: Int): List<FollowUp> = query(
@@ -341,6 +289,10 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         )
     }
 
+    fun deleteFollowUp(id: Int) {
+        helper.writableDatabase.delete("follow_ups", "id = ?", arrayOf(id.toString()))
+    }
+
     fun statusChanges(oppId: Int): List<StatusChange> = query(
         """SELECT s.id AS id, s.from_status AS from_status, s.to_status AS to_status,
                   s.change_date AS change_date, u.name AS user_name
@@ -373,13 +325,6 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
         )
     }
 
-    fun detail(id: Int): OpportunityDetail? {
-        val view = queryViews("o.id = ?", listOf(id.toString())).firstOrNull() ?: return null
-        val event = event(view.eventId) ?: return null
-        val org = organization(event.organizationId) ?: return null
-        return OpportunityDetail(view, event, org, contacts(org.id), followUps(id), statusChanges(id), result(id))
-    }
-
     fun alerts(now: Long): AlertsData {
         val upcoming = queryViews("e.start_date BETWEEN $now AND ${now + 14 * DAY} AND o.status NOT IN $CLOSED")
         val withoutContact = queryViews(
@@ -402,5 +347,60 @@ class AgenciaRepository(private val helper: AgenciaDbHelper) {
             overdue = pending.filter { it.nextDate < now },
             dueSoon = pending.filter { it.nextDate in now..(now + 7 * DAY) }
         )
+    }
+
+    fun organizations(): List<Organization> = query("SELECT * FROM organizations ORDER BY name") { it.toOrg() }
+
+    fun organization(id: Int): Organization? =
+        query("SELECT * FROM organizations WHERE id = ?", listOf(id.toString())) { it.toOrg() }.firstOrNull()
+
+    fun insertOrganization(name: String, type: String, industry: String, commune: String, region: String): Long =
+        helper.writableDatabase.insertOrThrow(
+            "organizations", null,
+            contentValuesOf("name" to name, "type" to type, "industry" to industry,
+                "commune" to commune, "region" to region)
+        )
+
+    fun updateOrganization(id: Int, name: String, type: String, industry: String, commune: String, region: String) {
+        helper.writableDatabase.update(
+            "organizations",
+            contentValuesOf("name" to name, "type" to type, "industry" to industry,
+                "commune" to commune, "region" to region),
+            "id = ?", arrayOf(id.toString())
+        )
+    }
+
+    fun deleteOrganization(id: Int): Boolean {
+        val db = helper.writableDatabase
+        val events = db.rawQuery("SELECT COUNT(*) FROM events WHERE organization_id = ?", arrayOf(id.toString()))
+            .use { if (it.moveToFirst()) it.getInt(0) else 0 }
+        if (events > 0) return false
+        db.delete("organizations", "id = ?", arrayOf(id.toString()))
+        return true
+    }
+
+    fun allContacts(): List<Contact> = query("SELECT * FROM contacts ORDER BY name") { it.toContact() }
+
+    fun contacts(orgId: Int): List<Contact> =
+        query("SELECT * FROM contacts WHERE organization_id = ? ORDER BY name", listOf(orgId.toString())) { it.toContact() }
+
+    fun insertContact(orgId: Int, name: String, title: String, area: String, email: String, phone: String): Long =
+        helper.writableDatabase.insertOrThrow(
+            "contacts", null,
+            contentValuesOf("organization_id" to orgId, "name" to name, "job_title" to title,
+                "area" to area, "email" to email, "phone" to phone)
+        )
+
+    fun updateContact(id: Int, name: String, title: String, area: String, email: String, phone: String) {
+        helper.writableDatabase.update(
+            "contacts",
+            contentValuesOf("name" to name, "job_title" to title, "area" to area,
+                "email" to email, "phone" to phone),
+            "id = ?", arrayOf(id.toString())
+        )
+    }
+
+    fun deleteContact(id: Int) {
+        helper.writableDatabase.delete("contacts", "id = ?", arrayOf(id.toString()))
     }
 }
