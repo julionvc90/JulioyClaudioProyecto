@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Logo ActivaPro: círculo azul con una "A" y un destello naranjo de activación -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path android:fillColor="#0F3D7A" android:pathData="M48,4a44,44 0,1 1,0 88a44,44 0,1 1,0 -88z" />
+    <path android:fillColor="#00897B" android:pathData="M48,12a36,36 0,1 1,0 72a36,36 0,1 1,0 -72z" android:fillAlpha="0.35" />
+    <path android:fillColor="#FFFFFF" android:pathData="M48,22L70,74H60L55.5,63H40.5L36,74H26L48,22ZM43.8,55H52.2L48,44.5L43.8,55Z" />
+    <path android:fillColor="#E8731C" android:pathData="M70,14L73,22L81,25L73,28L70,36L67,28L59,25L67,22Z" />
+</vector>

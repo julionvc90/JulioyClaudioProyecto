@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Carpetas internas que la cámara puede usar para guardar fotos -->
+<paths>
+    <files-path name="perfil" path="perfil/" />
+    <files-path name="evidencias" path="evidencias/" />
+</paths>

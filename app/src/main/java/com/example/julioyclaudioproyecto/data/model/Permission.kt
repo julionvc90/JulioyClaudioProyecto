@@ -1,0 +1,18 @@
+package com.example.julioyclaudioproyecto.data.model
+
+/** Acciones que un rol puede tener habilitadas. */
+enum class Permission {
+    VER_TODAS_LAS_OPORTUNIDADES,
+    CREAR_OPORTUNIDAD,
+    EDITAR_OPORTUNIDAD,
+    ELIMINAR_OPORTUNIDAD,
+    CAMBIAR_ESTADO,
+    ASIGNAR_RESPONSABLE,
+    REGISTRAR_GESTION,
+    COORDINAR_ACTIVACION,
+    REGISTRAR_RESULTADO,
+    GESTIONAR_ORGANIZACIONES,
+    ELIMINAR_ORGANIZACIONES,
+    GESTIONAR_USUARIOS,
+    VER_SERVICIOS_REMOTOS
+}
