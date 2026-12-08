@@ -43,7 +43,7 @@ class PostViewModelTest : FunSpec({
 
         vm.postList shouldBe emptyList()
         vm.loading shouldBe false
-        vm.error shouldBe "Sin conexión"
+        vm.error shouldBe "Error al cargar los posts: Sin conexión"
     }
 
     test("deletePost quita el post de la lista") {

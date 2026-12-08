@@ -5,7 +5,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.lifecycle.ViewModelProvider
-import com.example.julioyclaudioproyecto.local.AgenciaDbHelper
+import com.example.julioyclaudioproyecto.local.AppDatabase
 import com.example.julioyclaudioproyecto.repository.AgenciaRepository
 import com.example.julioyclaudioproyecto.local.SessionManager
 import com.example.julioyclaudioproyecto.ui.screens.AppRoot
@@ -24,7 +24,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        val repo = AgenciaRepository(AgenciaDbHelper.get(applicationContext))
+        val repo = AgenciaRepository(AppDatabase.get(applicationContext))
         val factory = ViewModelFactory(repo, SessionManager(applicationContext))
         val auth = ViewModelProvider(this, factory)[AuthViewModel::class.java]
         val app = ViewModelProvider(this, factory)[AppViewModel::class.java]

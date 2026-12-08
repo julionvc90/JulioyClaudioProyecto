@@ -28,14 +28,18 @@ import androidx.compose.ui.unit.dp
 import com.example.julioyclaudioproyecto.data.model.Catalog
 import com.example.julioyclaudioproyecto.data.model.Contact
 import com.example.julioyclaudioproyecto.data.model.Organization
+import com.example.julioyclaudioproyecto.data.model.Permission
 import com.example.julioyclaudioproyecto.viewmodel.AppViewModel
 import com.example.julioyclaudioproyecto.ui.screens.common.AppTextField
 import com.example.julioyclaudioproyecto.ui.screens.common.ConfirmDialog
 import com.example.julioyclaudioproyecto.ui.screens.common.DropdownField
 import com.example.julioyclaudioproyecto.ui.screens.common.SectionTitle
 
+/** Organizaciones y contactos. Los botones visibles dependen de los permisos del rol. */
 @Composable
 fun OrganizationsTab(vm: AppViewModel) {
+    val canManage = vm.can(Permission.GESTIONAR_ORGANIZACIONES)
+    val canDelete = vm.can(Permission.ELIMINAR_ORGANIZACIONES)
     var showOrgDialog by remember { mutableStateOf(false) }
     var contactFor by remember { mutableStateOf<Organization?>(null) }
     var orgToEdit by remember { mutableStateOf<Organization?>(null) }
@@ -55,7 +59,7 @@ fun OrganizationsTab(vm: AppViewModel) {
                     style = MaterialTheme.typography.headlineSmall,
                     modifier = Modifier.weight(1f)
                 )
-                Button(onClick = { showOrgDialog = true }) { Text("Nueva") }
+                if (canManage) Button(onClick = { showOrgDialog = true }) { Text("Nueva") }
             }
         }
         items(vm.organizations, key = { it.id }) { org ->
@@ -70,16 +74,16 @@ fun OrganizationsTab(vm: AppViewModel) {
                         Text("• ${c.name} — ${c.position} (${c.area})", style = MaterialTheme.typography.bodyMedium)
                         Text("   ${c.email} · ${c.phone}", style = MaterialTheme.typography.bodySmall)
                         Row {
-                            TextButton(onClick = { contactToEdit = c }) { Text("Editar") }
-                            TextButton(onClick = { contactToDelete = c }) {
+                            if (canManage) TextButton(onClick = { contactToEdit = c }) { Text("Editar") }
+                            if (canDelete) TextButton(onClick = { contactToDelete = c }) {
                                 Text("Eliminar", color = MaterialTheme.colorScheme.error)
                             }
                         }
                     }
                     Row {
-                        TextButton(onClick = { contactFor = org }) { Text("Agregar contacto") }
-                        TextButton(onClick = { orgToEdit = org }) { Text("Editar org.") }
-                        TextButton(onClick = { orgToDelete = org }) {
+                        if (canManage) TextButton(onClick = { contactFor = org }) { Text("Agregar contacto") }
+                        if (canManage) TextButton(onClick = { orgToEdit = org }) { Text("Editar org.") }
+                        if (canDelete) TextButton(onClick = { orgToDelete = org }) {
                             Text("Eliminar", color = MaterialTheme.colorScheme.error)
                         }
                     }
@@ -93,8 +97,8 @@ fun OrganizationsTab(vm: AppViewModel) {
             initial = null,
             onDismiss = { showOrgDialog = false },
             onSave = { name, type, industry, commune, region ->
-                vm.addOrganization(name, type, industry, commune, region)
-                showOrgDialog = false
+                vm.saveOrganization(null, name, type, industry, commune, region)
+                    .also { if (it.isEmpty()) showOrgDialog = false }
             }
         )
     }
@@ -104,8 +108,8 @@ fun OrganizationsTab(vm: AppViewModel) {
             initial = org,
             onDismiss = { orgToEdit = null },
             onSave = { name, type, industry, commune, region ->
-                vm.updateOrganization(org.id, name, type, industry, commune, region)
-                orgToEdit = null
+                vm.saveOrganization(org.id, name, type, industry, commune, region)
+                    .also { if (it.isEmpty()) orgToEdit = null }
             }
         )
     }
@@ -129,8 +133,8 @@ fun OrganizationsTab(vm: AppViewModel) {
             initial = c,
             onDismiss = { contactToEdit = null },
             onSave = { name, title, area, email, phone ->
-                vm.updateContact(c.id, name, title, area, email, phone)
-                contactToEdit = null
+                vm.saveContact(c.id, c.organizationId, name, title, area, email, phone)
+                    .also { if (it.isEmpty()) contactToEdit = null }
             }
         )
     }
@@ -153,8 +157,8 @@ fun OrganizationsTab(vm: AppViewModel) {
             initial = null,
             onDismiss = { contactFor = null },
             onSave = { name, title, area, email, phone ->
-                vm.addContact(org.id, name, title, area, email, phone)
-                contactFor = null
+                vm.saveContact(null, org.id, name, title, area, email, phone)
+                    .also { if (it.isEmpty()) contactFor = null }
             }
         )
     }
@@ -164,7 +168,7 @@ fun OrganizationsTab(vm: AppViewModel) {
 private fun OrganizationDialog(
     initial: Organization?,
     onDismiss: () -> Unit,
-    onSave: (String, String, String, String, String) -> Unit
+    onSave: (String, String, String, String, String) -> Map<String, String>
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var typeIdx by remember {
@@ -173,7 +177,7 @@ private fun OrganizationDialog(
     var industry by remember { mutableStateOf(initial?.industry ?: "") }
     var commune by remember { mutableStateOf(initial?.commune ?: "") }
     var region by remember { mutableStateOf(initial?.region ?: "") }
-    var error by remember { mutableStateOf<String?>(null) }
+    var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -183,21 +187,16 @@ private fun OrganizationDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                AppTextField("Nombre", name, { name = it })
-                DropdownField("Tipo", Catalog.orgTypes, Catalog.orgTypes[typeIdx], { typeIdx = it })
+                AppTextField("Nombre *", name, { name = it }, error = errors["name"])
+                DropdownField("Tipo", Catalog.orgTypes, Catalog.orgTypes[typeIdx], { typeIdx = it }, error = errors["type"])
                 AppTextField("Rubro", industry, { industry = it })
-                AppTextField("Comuna", commune, { commune = it })
-                AppTextField("Región", region, { region = it })
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+                AppTextField("Comuna *", commune, { commune = it }, error = errors["commune"])
+                AppTextField("Región *", region, { region = it }, error = errors["region"])
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                if (name.isBlank() || commune.isBlank() || region.isBlank()) {
-                    error = "Completa nombre, comuna y región"
-                } else {
-                    onSave(name.trim(), Catalog.orgTypes[typeIdx], industry.trim(), commune.trim(), region.trim())
-                }
+                errors = onSave(name, Catalog.orgTypes[typeIdx], industry, commune, region)
             }) { Text("Guardar") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
@@ -209,7 +208,7 @@ private fun ContactDialog(
     orgName: String,
     initial: Contact?,
     onDismiss: () -> Unit,
-    onSave: (String, String, String, String, String) -> Unit
+    onSave: (String, String, String, String, String) -> Map<String, String>
 ) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var title by remember { mutableStateOf(initial?.position ?: "") }
@@ -218,7 +217,7 @@ private fun ContactDialog(
     }
     var email by remember { mutableStateOf(initial?.email ?: "") }
     var phone by remember { mutableStateOf(initial?.phone ?: "") }
-    var error by remember { mutableStateOf<String?>(null) }
+    var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -228,24 +227,19 @@ private fun ContactDialog(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                AppTextField("Nombre ficticio", name, { name = it })
+                AppTextField("Nombre ficticio *", name, { name = it }, error = errors["name"])
                 AppTextField("Cargo o función", title, { title = it })
-                DropdownField("Área", Catalog.contactAreas, Catalog.contactAreas[areaIdx], { areaIdx = it })
-                AppTextField("Correo ficticio", email, { email = it })
-                AppTextField("Teléfono ficticio", phone, { phone = it })
+                DropdownField("Área", Catalog.contactAreas, Catalog.contactAreas[areaIdx], { areaIdx = it }, error = errors["area"])
+                AppTextField("Correo ficticio", email, { email = it }, error = errors["email"],
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Email)
+                AppTextField("Teléfono ficticio", phone, { phone = it }, error = errors["phone"],
+                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Phone)
                 Text("No ingreses datos reales de personas.", style = MaterialTheme.typography.bodySmall)
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
             TextButton(onClick = {
-                if (name.isBlank()) {
-                    error = "El nombre es obligatorio"
-                } else if (email.isNotBlank() && !email.contains("@")) {
-                    error = "El correo no es válido"
-                } else {
-                    onSave(name.trim(), title.trim(), Catalog.contactAreas[areaIdx], email.trim(), phone.trim())
-                }
+                errors = onSave(name, title, Catalog.contactAreas[areaIdx], email, phone)
             }) { Text("Guardar") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }

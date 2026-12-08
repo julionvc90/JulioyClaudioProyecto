@@ -2,7 +2,7 @@ package com.example.julioyclaudioproyecto.ui.screens.remote
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,7 +18,7 @@ fun RemoteTab(remote: RemoteViewModels) {
     var section by rememberSaveable { mutableIntStateOf(0) }
 
     Column {
-        TabRow(selectedTabIndex = section) {
+        PrimaryTabRow(selectedTabIndex = section) {
             sections.forEachIndexed { index, label ->
                 Tab(selected = section == index, onClick = { section = index }, text = { Text(label, maxLines = 1) })
             }

@@ -4,7 +4,7 @@ Ten abiertos: Android Studio con el proyecto, los dos microservicios corriendo, 
 
 | # | Qué mostrar | Qué decir |
 |---|---|---|
-| 1 | `backend/` y la estructura de cada microservicio | Qué hace cada uno, por qué dos servicios, puertos 8081 y 8082 |
+| 1 | `backend/` y la estructura de cada microservicio | Qué hace cada uno, por qué dos servicios, puertos 8084 y 8085 |
 | 2 | Controladores | Los endpoints GET, POST, PUT y DELETE y los códigos que devuelven |
 | 3 | Modelo, repositorio y `application.properties` | Persistencia con JPA y H2 en archivo; consola H2 en `/h2-console` |
 | 4 | Pestaña Remoto en el emulador | Datos que vienen del microservicio y de jsonplaceholder |

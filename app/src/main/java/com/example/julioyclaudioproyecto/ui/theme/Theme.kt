@@ -1,48 +1,53 @@
 package com.example.julioyclaudioproyecto.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+private val LightColors = lightColorScheme(
+    primary = Navy,
+    onPrimary = Color.White,
+    primaryContainer = NavyContainer,
+    onPrimaryContainer = NavyDark,
+    secondary = Teal,
+    onSecondary = Color.White,
+    secondaryContainer = TealContainer,
+    onSecondaryContainer = Color(0xFF00201C),
+    tertiary = Orange,
+    onTertiary = Color.White,
+    tertiaryContainer = OrangeContainer,
+    onTertiaryContainer = Color(0xFF331200),
+    background = SurfaceLight,
+    surface = SurfaceLight
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
+private val DarkColors = darkColorScheme(
+    primary = NavyLight,
+    onPrimary = NavyDark,
+    primaryContainer = Navy,
+    onPrimaryContainer = NavyContainer,
+    secondary = TealLight,
+    secondaryContainer = Color(0xFF005047),
+    tertiary = OrangeLight,
+    tertiaryContainer = Color(0xFF7A3A00),
+    background = SurfaceDark,
+    surface = SurfaceDark
 )
 
+/**
+ * Tema Material 3 con los colores propios de la app.
+ * No se usan los colores dinámicos del sistema para mantener la identidad visual del equipo.
+ */
 @Composable
 fun JulioyClaudioProyectoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = Typography,
         content = content
     )

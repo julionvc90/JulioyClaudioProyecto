@@ -21,38 +21,45 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.julioyclaudioproyecto.data.model.*
-import com.example.julioyclaudioproyecto.viewmodel.AppViewModel
 import com.example.julioyclaudioproyecto.ui.screens.common.AppTextField
 import com.example.julioyclaudioproyecto.ui.screens.common.DropdownField
+import com.example.julioyclaudioproyecto.ui.screens.common.FormMessage
 import com.example.julioyclaudioproyecto.ui.screens.common.SectionTitle
+import com.example.julioyclaudioproyecto.validation.OpportunityForm
+import com.example.julioyclaudioproyecto.viewmodel.AppViewModel
 
+/**
+ * Formulario de registro/edición de oportunidad (con su evento).
+ * La pantalla solo guarda lo que escribe el usuario en un OpportunityForm;
+ * la validación la hace OpportunityValidator a través del ViewModel, que devuelve los errores por campo.
+ */
 @Composable
 fun OpportunityFormScreen(vm: AppViewModel, editing: OpportunityDetail? = null) {
     val ov = editing?.view
     val ev = editing?.event
     val orgs = vm.organizations
-    val responsibles = vm.users
     val types = OpportunityType.entries
     val priorities = Priority.entries
     val potentials = listOf("1", "2", "3", "4", "5")
+    val me = vm.currentUser
+    // El ejecutivo queda como responsable de lo que registra; los demás pueden asignar.
+    val canAssign = vm.can(Permission.ASIGNAR_RESPONSABLE)
+    val responsibles = if (canAssign) vm.users.filter { it.role == UserRole.Ejecutivo || it.id == me?.id }
+    else listOfNotNull(me)
 
     var name by rememberSaveable { mutableStateOf(ov?.name ?: "") }
-    var orgIdx by rememberSaveable {
-        mutableStateOf(if (editing != null) orgs.indexOfFirst { it.id == editing.organization.id } else -1)
-    }
+    var orgId by rememberSaveable { mutableStateOf(editing?.organization?.id) }
+    var typeIdx by rememberSaveable { mutableStateOf(ov?.let { types.indexOfFirst { t -> t.name == it.type }.coerceAtLeast(0) } ?: 0) }
+    var source by rememberSaveable { mutableStateOf(ov?.source ?: "") }
     var eventName by rememberSaveable { mutableStateOf(ev?.name ?: "") }
-    var typeIdx by rememberSaveable {
-        mutableStateOf(if (ov != null) types.indexOfFirst { it.name == ov.type }.coerceAtLeast(0) else 0)
-    }
     var startText by rememberSaveable { mutableStateOf(ev?.let { Dates.format(it.startDate) } ?: "") }
-    var endText by rememberSaveable {
-        mutableStateOf(ev?.let { if (it.endDate > it.startDate) Dates.format(it.endDate) else "" } ?: "")
-    }
+    var endText by rememberSaveable { mutableStateOf(ev?.let { if (it.endDate > it.startDate) Dates.format(it.endDate) else "" } ?: "") }
     var schedule by rememberSaveable { mutableStateOf(ev?.schedule ?: "") }
     var commune by rememberSaveable { mutableStateOf(ev?.commune ?: "") }
     var region by rememberSaveable { mutableStateOf(ev?.region ?: "") }
@@ -60,57 +67,21 @@ fun OpportunityFormScreen(vm: AppViewModel, editing: OpportunityDetail? = null) 
     var attendees by rememberSaveable { mutableStateOf(ev?.expectedAttendees?.toString() ?: "") }
     var conditions by rememberSaveable { mutableStateOf(ev?.conditions ?: "") }
     var cost by rememberSaveable { mutableStateOf(ev?.referenceCost?.toString() ?: "") }
-    var source by rememberSaveable { mutableStateOf(ov?.source ?: "") }
     var prioIdx by rememberSaveable { mutableStateOf(ov?.let { Priority.from(it.priority).ordinal } ?: 1) }
     var potentialIdx by rememberSaveable { mutableStateOf(ov?.let { (it.potential - 1).coerceIn(0, 4) } ?: 2) }
-    var respIdx by rememberSaveable { mutableStateOf(-1) }
+    var responsibleId by rememberSaveable { mutableStateOf(ov?.responsibleId ?: me?.id) }
     var notes by rememberSaveable { mutableStateOf(ov?.notes ?: "") }
-    var error by rememberSaveable { mutableStateOf<String?>(null) }
-
-    val defaultResponsibleId = ov?.responsibleId ?: vm.currentUser?.id
-    val effectiveResp = if (respIdx >= 0) respIdx else responsibles.indexOfFirst { it.id == defaultResponsibleId }
+    var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     fun save() {
-        val start = Dates.parse(startText)
-        val end = if (endText.isBlank()) start else Dates.parse(endText)
-        val att = if (attendees.isBlank()) 0 else attendees.toIntOrNull()
-        val costValue = if (cost.isBlank()) 0 else cost.toIntOrNull()
-        error = when {
-            name.isBlank() -> "Ingresa el nombre de la oportunidad"
-            orgIdx < 0 -> "Selecciona la organización responsable"
-            eventName.isBlank() -> "Ingresa el nombre del evento"
-            start == null -> "Fecha de inicio inválida (usa dd/mm/aaaa)"
-            end == null -> "Fecha de término inválida (usa dd/mm/aaaa)"
-            end < start -> "La fecha de término no puede ser anterior al inicio"
-            commune.isBlank() || region.isBlank() -> "Ingresa comuna y región"
-            att == null || att < 0 -> "El público estimado debe ser un número entero"
-            costValue == null || costValue < 0 -> "El costo referencial debe ser un número entero"
-            effectiveResp < 0 -> "Selecciona un responsable interno"
-            else -> null
-        }
-        if (error != null || start == null || end == null || att == null || costValue == null) return
-
-        val data = NewOpportunity(
-            organizationId = orgs[orgIdx].id,
-            name = name.trim(),
-            type = types[typeIdx].name,
-            source = source.trim(),
-            priority = priorities[prioIdx].name,
-            potential = potentialIdx + 1,
-            responsibleId = responsibles[effectiveResp].id,
-            notes = notes.trim(),
-            eventName = eventName.trim(),
-            startDate = start,
-            endDate = end,
-            schedule = schedule.trim(),
-            commune = commune.trim(),
-            region = region.trim(),
-            targetAudience = audience.trim(),
-            expectedAttendees = att,
-            conditions = conditions.trim(),
-            referenceCost = costValue
+        val form = OpportunityForm(
+            name = name, organizationId = orgId, type = types[typeIdx].name, source = source,
+            eventName = eventName, startDate = startText, endDate = endText, schedule = schedule,
+            commune = commune, region = region, audience = audience, attendees = attendees,
+            conditions = conditions, cost = cost, priority = priorities[prioIdx].name,
+            potential = potentialIdx + 1, responsibleId = responsibleId, notes = notes
         )
-        if (editing == null) vm.createOpportunity(data) else vm.updateOpportunity(editing.view.id, data)
+        errors = vm.saveOpportunity(form, editing?.view?.id)
     }
 
     Scaffold(
@@ -129,56 +100,52 @@ fun OpportunityFormScreen(vm: AppViewModel, editing: OpportunityDetail? = null) 
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (orgs.isEmpty()) {
-                Text(
-                    "Primero registra una organización en la pestaña Organizaciones.",
-                    color = MaterialTheme.colorScheme.error
-                )
-            }
+            if (orgs.isEmpty()) FormMessage("Primero registra una organización en la pestaña Organizaciones.")
+            FormMessage(if (errors.isNotEmpty()) "Revisa los ${errors.size} campos marcados" else null)
 
             SectionTitle("Oportunidad")
-            AppTextField("Nombre de la oportunidad", name, { name = it })
+            AppTextField("Nombre de la oportunidad *", name, { name = it }, error = errors["name"])
             DropdownField(
-                "Organización", orgs.map { it.name },
-                if (orgIdx >= 0 && orgIdx < orgs.size) orgs[orgIdx].name else "",
+                "Organización *", orgs.map { it.name }, orgs.firstOrNull { it.id == orgId }?.name ?: "",
                 {
-                    orgIdx = it
-
+                    orgId = orgs[it].id
                     if (commune.isBlank()) commune = orgs[it].commune
                     if (region.isBlank()) region = orgs[it].region
-                }
+                },
+                error = errors["organization"]
             )
             DropdownField("Tipo", types.map { it.label }, types[typeIdx].label, { typeIdx = it })
-            AppTextField("Fuente de información (web, red social, referencia)", source, { source = it })
+            AppTextField("Fuente (web, red social, referencia)", source, { source = it })
 
             SectionTitle("Evento")
-            AppTextField("Nombre del evento", eventName, { eventName = it })
-            AppTextField("Fecha de inicio (dd/mm/aaaa)", startText, { startText = it })
-            AppTextField("Fecha de término (opcional)", endText, { endText = it })
+            AppTextField("Nombre del evento *", eventName, { eventName = it }, error = errors["eventName"])
+            AppTextField("Fecha de inicio * (dd/mm/aaaa)", startText, { startText = it }, error = errors["startDate"])
+            AppTextField("Fecha de término (opcional)", endText, { endText = it }, error = errors["endDate"])
             AppTextField("Horario (ej. 10:00 - 17:00)", schedule, { schedule = it })
-            AppTextField("Comuna", commune, { commune = it })
-            AppTextField("Región", region, { region = it })
+            AppTextField("Comuna *", commune, { commune = it }, error = errors["commune"])
+            AppTextField("Región *", region, { region = it }, error = errors["region"])
             AppTextField("Público objetivo", audience, { audience = it })
-            AppTextField("Público esperado (cantidad)", attendees, { attendees = it }, number = true)
+            AppTextField("Público esperado (cantidad)", attendees, { attendees = it }, number = true, error = errors["attendees"])
             AppTextField("Condiciones de participación", conditions, { conditions = it }, singleLine = false)
-            AppTextField("Costo referencial ficticio (CLP)", cost, { cost = it }, number = true)
+            AppTextField("Costo referencial ficticio (CLP)", cost, { cost = it }, number = true, error = errors["cost"])
 
             SectionTitle("Gestión")
             DropdownField("Prioridad", priorities.map { it.label }, priorities[prioIdx].label, { prioIdx = it })
             DropdownField("Potencial comercial (1-5)", potentials, potentials[potentialIdx], { potentialIdx = it })
             DropdownField(
-                "Responsable", responsibles.map { it.name },
-                if (effectiveResp >= 0) responsibles[effectiveResp].name else "",
-                { respIdx = it }
+                "Responsable *", responsibles.map { it.name },
+                responsibles.firstOrNull { it.id == responsibleId }?.name ?: "",
+                { responsibleId = responsibles[it].id },
+                error = errors["responsible"],
+                enabled = canAssign
             )
             AppTextField("Observaciones", notes, { notes = it }, singleLine = false)
-
-            error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { vm.back() }, modifier = Modifier.weight(1f)) { Text("Cancelar") }
                 Button(onClick = { save() }, modifier = Modifier.weight(1f)) { Text("Guardar") }
             }
+            Text("* Campos obligatorios", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

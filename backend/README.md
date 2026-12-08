@@ -4,8 +4,8 @@ Dos microservicios Spring Boot 3.3.5 (Java 17) con Spring Web, Spring Data JPA, 
 
 | Servicio | Puerto | Base de datos H2 | Base de la API |
 |---|---|---|---|
-| `oportunidades-service` | 8081 | `./data/oportunidades-db` | `/api/oportunidades` |
-| `organizaciones-service` | 8082 | `./data/organizaciones-db` | `/api/organizaciones` |
+| `oportunidades-service` | 8084 | `./data/oportunidades-db` | `/api/oportunidades` |
+| `organizaciones-service` | 8085 | `./data/organizaciones-db` | `/api/organizaciones` |
 
 ## Requisitos
 
@@ -25,7 +25,7 @@ cd organizaciones-service
 mvn spring-boot:run
 ```
 
-Al iniciar por primera vez se cargan datos de ejemplo si la tabla está vacía. La consola H2 queda en `http://localhost:8081/h2-console` y `http://localhost:8082/h2-console` (JDBC URL como figura en `application.properties`, usuario `sa`, sin contraseña).
+Al iniciar por primera vez se cargan datos de ejemplo si la tabla está vacía. La consola H2 queda en `http://localhost:8084/h2-console` y `http://localhost:8085/h2-console` (JDBC URL como figura en `application.properties`, usuario `sa`, sin contraseña).
 
 ## Endpoints
 
@@ -45,12 +45,12 @@ Al iniciar por primera vez se cargan datos de ejemplo si la tabla está vacía. 
 Ejemplo:
 
 ```bash
-curl -X POST http://localhost:8082/api/organizaciones \
+curl -X POST http://localhost:8085/api/organizaciones \
   -H "Content-Type: application/json" \
   -d '{"nombre":"Empresa Demo","tipo":"EMPRESA","rubro":"Retail","comuna":"Puente Alto","region":"Región Metropolitana"}'
 ```
 
 ## Conexión desde la app
 
-- Emulador Android: `http://10.0.2.2:8081/` y `http://10.0.2.2:8082/` (ya configurado en `remote/ApiConfig.kt`).
+- Emulador Android: `http://10.0.2.2:8084/` y `http://10.0.2.2:8085/` (ya configurado en `remote/ApiConfig.kt`).
 - Teléfono físico: usar la IP del computador en la misma red y agregarla en `res/xml/network_security_config.xml`.

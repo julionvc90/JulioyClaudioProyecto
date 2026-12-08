@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.julioyclaudioproyecto.data.model.RemoteOpportunity
 import com.example.julioyclaudioproyecto.repository.RemoteOpportunityRepository
+import com.example.julioyclaudioproyecto.remote.RemoteErrors
 import kotlinx.coroutines.launch
 
 class RemoteOpportunityViewModel(
@@ -27,7 +28,7 @@ class RemoteOpportunityViewModel(
             try {
                 items = repo.getAll()
             } catch (e: Exception) {
-                error = e.message ?: "No se pudo conectar con el microservicio de oportunidades"
+                error = RemoteErrors.describe(e, "No se pudieron cargar las oportunidades")
             } finally {
                 loading = false
             }
@@ -41,7 +42,7 @@ class RemoteOpportunityViewModel(
                 if (item.id == null) repo.create(item) else repo.update(item)
                 items = repo.getAll()
             } catch (e: Exception) {
-                error = e.message ?: "No se pudo guardar la oportunidad"
+                error = RemoteErrors.describe(e, "No se pudo guardar la oportunidad")
             }
         }
     }
@@ -53,7 +54,7 @@ class RemoteOpportunityViewModel(
                 repo.delete(id)
                 items = items.filter { it.id != id }
             } catch (e: Exception) {
-                error = e.message ?: "No se pudo eliminar la oportunidad"
+                error = RemoteErrors.describe(e, "No se pudo eliminar la oportunidad")
             }
         }
     }

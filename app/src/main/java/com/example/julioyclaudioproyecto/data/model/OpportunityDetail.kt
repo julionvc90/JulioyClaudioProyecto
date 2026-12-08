@@ -7,5 +7,6 @@ data class OpportunityDetail(
     val contacts: List<Contact>,
     val followUps: List<FollowUp>,
     val statusChanges: List<StatusChange>,
-    val result: ActivationResult?
+    val result: ActivationResult?,
+    val evidences: List<Evidence> = emptyList()
 )

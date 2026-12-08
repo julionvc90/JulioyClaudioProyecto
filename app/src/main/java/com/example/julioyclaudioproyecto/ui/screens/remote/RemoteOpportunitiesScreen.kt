@@ -31,6 +31,7 @@ import com.example.julioyclaudioproyecto.data.model.RemoteOpportunity
 import com.example.julioyclaudioproyecto.viewmodel.RemoteOpportunityViewModel
 import com.example.julioyclaudioproyecto.ui.screens.common.AppTextField
 import com.example.julioyclaudioproyecto.ui.screens.common.ConfirmDialog
+import com.example.julioyclaudioproyecto.validation.OpportunityValidator
 import com.example.julioyclaudioproyecto.ui.screens.common.DropdownField
 
 private val estados = listOf("CONTACTO_PENDIENTE", "PROPUESTA_ENVIADA", "EN_ESPERA", "CONFIRMADA", "CERRADA")
@@ -137,19 +138,19 @@ private fun RemoteOpportunityDialog(
     var responsable by remember { mutableStateOf(initial?.responsable ?: "") }
     var notas by remember { mutableStateOf(initial?.notas ?: "") }
 
-    val valido = nombre.isNotBlank() && organizacion.isNotBlank() && Regex("\\d{4}-\\d{2}-\\d{2}").matches(fecha)
+    var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppTextField("Nombre", nombre, { nombre = it })
-                AppTextField("Organización", organizacion, { organizacion = it })
+                AppTextField("Nombre *", nombre, { nombre = it }, error = errors["name"])
+                AppTextField("Organización *", organizacion, { organizacion = it }, error = errors["organization"])
                 DropdownField("Tipo", tipos, tipo, { tipo = tipos[it] })
                 DropdownField("Estado", estados, estado, { estado = estados[it] })
                 DropdownField("Prioridad", prioridades, prioridad, { prioridad = prioridades[it] })
-                AppTextField("Fecha (AAAA-MM-DD)", fecha, { fecha = it })
+                AppTextField("Fecha (AAAA-MM-DD) *", fecha, { fecha = it }, error = errors["date"])
                 AppTextField("Comuna", comuna, { comuna = it })
                 AppTextField("Región", region, { region = it })
                 AppTextField("Responsable", responsable, { responsable = it })
@@ -158,9 +159,9 @@ private fun RemoteOpportunityDialog(
         },
         confirmButton = {
             TextButton(
-                enabled = valido,
                 onClick = {
-                    onSave(
+                    errors = OpportunityValidator.remote(nombre, organizacion, fecha)
+                    if (errors.isEmpty()) onSave(
                         RemoteOpportunity(
                             id = initial?.id,
                             nombre = nombre.trim(),

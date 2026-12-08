@@ -27,10 +27,12 @@ import com.example.julioyclaudioproyecto.ui.screens.common.OpportunityCard
 fun OpportunitiesTab(vm: AppViewModel) {
     val f = vm.filter
     val userId = vm.currentUser?.id
+    // El ejecutivo siempre ve solo sus oportunidades (lo fuerza el rol), por eso no necesita el filtro.
+    val onlyMine = vm.currentUser?.let { it.role.forcedResponsible(it.id) != null } ?: false
 
     Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
         Text(
-            "Oportunidades",
+            if (onlyMine) "Mis oportunidades" else "Oportunidades",
             style = MaterialTheme.typography.headlineSmall,
             modifier = Modifier.padding(top = 16.dp, bottom = 8.dp)
         )
@@ -60,7 +62,7 @@ fun OpportunitiesTab(vm: AppViewModel) {
         }
 
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(vertical = 4.dp)) {
-            item {
+            if (!onlyMine) item {
                 FilterChip(
                     selected = f.responsibleId != null,
                     onClick = {

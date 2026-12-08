@@ -30,4 +30,4 @@ Arrastrar el APK al emulador o `adb install app-release.apk`. Para que funcione 
 
 ## Entrega
 
-Copiar el APK a `entrega/app-release.apk`, dejar el `.jks` en `app/keystore/` y tomar las capturas descritas en `docs/capturas/LEEME.md`.
+Copiar el APK a `entrega/ActivaPro-release.apk`, dejar el `.jks` en `app/keystore/` y tomar las capturas descritas en `docs/capturas/LEEME.md`.

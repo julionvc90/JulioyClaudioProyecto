@@ -1,1 +1,2 @@
-Dejar aquí `app-release.apk` una vez generado desde Android Studio (ver `docs/APK_FIRMADO.md`).
+APK firmado de la entrega: `ActivaPro-release.apk` (release, firmado con `app/keystore/agencia-release.jks`, alias `agencia`).
+Para regenerarlo ver `docs/APK_FIRMADO.md`.

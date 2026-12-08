@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.julioyclaudioproyecto.data.model.RemoteOrganization
 import com.example.julioyclaudioproyecto.repository.RemoteOrganizationRepository
+import com.example.julioyclaudioproyecto.remote.RemoteErrors
 import kotlinx.coroutines.launch
 
 class RemoteOrganizationViewModel(
@@ -27,7 +28,7 @@ class RemoteOrganizationViewModel(
             try {
                 items = repo.getAll()
             } catch (e: Exception) {
-                error = e.message ?: "No se pudo conectar con el microservicio de organizaciones"
+                error = RemoteErrors.describe(e, "No se pudieron cargar las organizaciones")
             } finally {
                 loading = false
             }
@@ -41,7 +42,7 @@ class RemoteOrganizationViewModel(
                 if (item.id == null) repo.create(item) else repo.update(item)
                 items = repo.getAll()
             } catch (e: Exception) {
-                error = e.message ?: "No se pudo guardar la organización"
+                error = RemoteErrors.describe(e, "No se pudo guardar la organización")
             }
         }
     }
@@ -53,7 +54,7 @@ class RemoteOrganizationViewModel(
                 repo.delete(id)
                 items = items.filter { it.id != id }
             } catch (e: Exception) {
-                error = e.message ?: "No se pudo eliminar la organización"
+                error = RemoteErrors.describe(e, "No se pudo eliminar la organización")
             }
         }
     }

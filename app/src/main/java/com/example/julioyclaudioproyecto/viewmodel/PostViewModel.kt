@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.julioyclaudioproyecto.data.model.Post
 import com.example.julioyclaudioproyecto.repository.PostRepository
+import com.example.julioyclaudioproyecto.remote.RemoteErrors
 import kotlinx.coroutines.launch
 
 open class PostViewModel(private val repo: PostRepository = PostRepository()) : ViewModel() {
@@ -25,7 +26,7 @@ open class PostViewModel(private val repo: PostRepository = PostRepository()) : 
             try {
                 postList = repo.getPosts()
             } catch (e: Exception) {
-                error = e.message ?: "Error al cargar los posts"
+                error = RemoteErrors.describe(e, "Error al cargar los posts")
             } finally {
                 loading = false
             }
@@ -39,7 +40,7 @@ open class PostViewModel(private val repo: PostRepository = PostRepository()) : 
                 val created = repo.createPost(Post(userId = 1, id = 0, title = title, body = body))
                 postList = listOf(created) + postList
             } catch (e: Exception) {
-                error = e.message ?: "Error al crear el post"
+                error = RemoteErrors.describe(e, "Error al crear el post")
             }
         }
     }
@@ -51,7 +52,7 @@ open class PostViewModel(private val repo: PostRepository = PostRepository()) : 
                 val updated = repo.updatePost(post)
                 postList = postList.map { if (it.id == post.id) updated else it }
             } catch (e: Exception) {
-                error = e.message ?: "Error al actualizar el post"
+                error = RemoteErrors.describe(e, "Error al actualizar el post")
             }
         }
     }
@@ -63,7 +64,7 @@ open class PostViewModel(private val repo: PostRepository = PostRepository()) : 
                 repo.deletePost(id)
                 postList = postList.filter { it.id != id }
             } catch (e: Exception) {
-                error = e.message ?: "Error al eliminar el post"
+                error = RemoteErrors.describe(e, "Error al eliminar el post")
             }
         }
     }

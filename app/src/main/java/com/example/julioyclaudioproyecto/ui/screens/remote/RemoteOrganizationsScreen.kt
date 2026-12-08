@@ -29,6 +29,7 @@ import com.example.julioyclaudioproyecto.data.model.RemoteOrganization
 import com.example.julioyclaudioproyecto.viewmodel.RemoteOrganizationViewModel
 import com.example.julioyclaudioproyecto.ui.screens.common.AppTextField
 import com.example.julioyclaudioproyecto.ui.screens.common.ConfirmDialog
+import com.example.julioyclaudioproyecto.validation.OrganizationValidator
 
 @Composable
 fun RemoteOrganizationsScreen(vm: RemoteOrganizationViewModel) {
@@ -123,24 +124,25 @@ private fun RemoteOrganizationDialog(
     var rubro by remember { mutableStateOf(initial?.rubro ?: "") }
     var comuna by remember { mutableStateOf(initial?.comuna ?: "") }
     var region by remember { mutableStateOf(initial?.region ?: "") }
+    var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                AppTextField("Nombre", nombre, { nombre = it })
-                AppTextField("Tipo", tipo, { tipo = it })
+                AppTextField("Nombre *", nombre, { nombre = it }, error = errors["name"])
+                AppTextField("Tipo *", tipo, { tipo = it }, error = errors["type"])
                 AppTextField("Rubro", rubro, { rubro = it })
-                AppTextField("Comuna", comuna, { comuna = it })
-                AppTextField("Región", region, { region = it })
+                AppTextField("Comuna *", comuna, { comuna = it }, error = errors["commune"])
+                AppTextField("Región *", region, { region = it }, error = errors["region"])
             }
         },
         confirmButton = {
             TextButton(
-                enabled = nombre.isNotBlank(),
                 onClick = {
-                    onSave(
+                    errors = OrganizationValidator.organization(nombre, tipo, comuna, region)
+                    if (errors.isEmpty()) onSave(
                         RemoteOrganization(
                             id = initial?.id,
                             nombre = nombre.trim(),

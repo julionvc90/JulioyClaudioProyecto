@@ -1,33 +1,70 @@
-# Gestión móvil de oportunidades y activaciones corporativas
+# ActivaPro · Gestión de oportunidades y activaciones corporativas
 
-Aplicación móvil Android (MVP académico) para que un equipo comercial identifique, organice, priorice y haga seguimiento de eventos y activaciones corporativas: ferias empresariales, actividades municipales, jornadas de beneficios y otras instancias con alta concentración de público.
+Aplicación Android para que un equipo comercial identifique, organice, priorice y haga seguimiento de eventos y activaciones corporativas (ferias empresariales, actividades municipales, jornadas de beneficios), y para que el equipo de activaciones coordine la participación y registre los resultados.
 
-> **Asignatura:** DSY1105 · Desarrollo de Aplicaciones Móviles
-> **Institución:** Duoc UC · Escuela de Informática y Telecomunicaciones · CITT
-> **Estado:** MVP en desarrollo. No es una aplicación productiva.
+> **Asignatura:** DSY1105 · Desarrollo de Aplicaciones Móviles · Evaluación Final Transversal
+> **Institución:** Duoc UC · Sede Puente Alto
+> **Caso:** 003V – Gestión móvil de oportunidades y activaciones corporativas
 
 ## Integrantes
 
 - Julio Navarro
 - Claudio Carril
 
-Sede Puente Alto · Evaluación Parcial 4
+## Perfiles de usuario (4 roles)
 
-## Problema que resuelve
+Cada rol es una subclase de `UserRole` (clase sellada) con sus propios permisos y pestañas. La app oculta lo que el rol no puede usar y además el ViewModel vuelve a revisar el permiso antes de cada acción.
 
-La gestión actual de oportunidades es manual y la información queda dispersa en sitios web, redes sociales, correos y registros personales. Esto provoca que los eventos se detecten con poca anticipación, que no se sepa quién contactó a quién y que se pierdan oportunidades comerciales. La app centraliza esa información y entrega alertas para actuar a tiempo.
+| Rol | Qué puede hacer | Pestañas |
+|---|---|---|
+| **Administrador** | Todo, más gestionar usuarios (cambiar rol, activar o desactivar cuentas) | Usuarios, Oportunidades, Organizaciones, Remoto, Cuenta |
+| **Supervisor comercial** | Ver todas las oportunidades con filtros, ver detalle, seguimiento y **gestionar estado**, prioridad y responsable | Oportunidades, Alertas, Organizaciones, Remoto, Cuenta |
+| **Ejecutivo comercial** | **Registrar oportunidades**, registrar gestiones (contacto, envío de propuesta) y editar **solo las suyas** | Mis oportunidades, Alertas, Organizaciones, Remoto, Cuenta |
+| **Gestión de activaciones** | **Confirmar participación**, registrar condiciones, asignar responsable, **agregar evidencias** (foto con cámara o galería) y **registrar resultados** (resultado, observaciones, próximas acciones) | Activaciones, Alertas, Cuenta |
+
+### Cuentas de prueba (ficticias)
+
+Todas usan la contraseña **`demo123`**.
+
+| Rol | Correo |
+|---|---|
+| Administrador | `admin@demo.cl` |
+| Supervisor comercial | `supervisor@demo.cl` |
+| Ejecutivo comercial | `ejecutivo1@demo.cl` · `ejecutivo2@demo.cl` |
+| Gestión de activaciones | `activaciones@demo.cl` |
+
+Las cuentas nuevas creadas desde **Registrarse** parten como *Ejecutivo comercial*; el administrador puede cambiarles el rol.
 
 ## Funcionalidades
 
-- **Autenticación:** inicio de sesión con cuentas ficticias y sesión persistente.
-- **Oportunidades:** registro de la oportunidad junto con su evento (fecha, horario, comuna, región, público esperado, condiciones y costo referencial ficticio), prioridad, potencial 1 a 5 y responsable interno.
+- **Autenticación:** inicio de sesión, registro, recuperación de contraseña en dos pasos (código simulado de 6 dígitos) y sesión persistente. Contraseñas guardadas con hash SHA-256.
+- **Perfil:** editar nombre, correo, zona y teléfono, cambiar contraseña y foto de perfil (cámara o galería).
+- **Oportunidades:** registro junto con su evento (fechas, horario, comuna, región, público, asistentes estimados, condiciones, costo referencial ficticio), prioridad, potencial 1 a 5 y responsable.
 - **Búsqueda y filtros:** por texto, estado, prioridad, región y "solo mías".
-- **Seguimiento:** registro de acciones (primer contacto, envío de propuesta, reunión, llamada, etc.), resultado y próxima acción con fecha.
-- **Estados:** flujo desde *Evento identificado* hasta *Activación realizada*, con historial de cambios. Algunas acciones sugieren el cambio de estado automáticamente.
-- **Alertas internas:** eventos próximos (14 días), oportunidades sin contacto, seguimientos atrasados y próximos, y propuestas sin respuesta.
-- **CRUD completo:** crear, consultar, editar y eliminar oportunidades (con su evento), organizaciones, contactos y acciones de seguimiento, con confirmación antes de eliminar.
-- **Organizaciones y contactos:** gestión de organizaciones y contactos ficticios asociados.
-- **Resultado de activación:** asistentes, contactos generados, interesados, inscripciones, evaluación y aprendizajes.
+- **Seguimiento:** gestiones (primer contacto, envío de propuesta, reunión, llamada, etc.) con resultado y próxima acción con fecha. Algunas gestiones sugieren el cambio de estado automáticamente.
+- **Estados con historial:** desde *Evento identificado* hasta *Activación realizada* / *Cerrada*.
+- **Activaciones:** lista por confirmar / confirmadas / realizadas, confirmación de participación, condiciones, evidencias fotográficas y resultado.
+- **Alertas internas:** eventos próximos (14 días), sin contacto, seguimientos atrasados y próximos, propuestas sin respuesta.
+- **Organizaciones y contactos:** CRUD completo con confirmación antes de eliminar.
+- **Remoto:** CRUD contra los dos microservicios propios y contra la API externa.
+
+## Requisitos técnicos cubiertos
+
+| Requisito | Dónde está |
+|---|---|
+| MVVM | `viewmodel/` (estado con `mutableStateOf`), `repository/`, `ui/screens/` |
+| Persistencia local | **Room**: `local/AppDatabase.kt`, `local/dao/`, `local/entity/` |
+| Validación fuera de la UI | `validation/` (`ValidationRule` abstracta + reglas, `AuthValidator`, `OpportunityValidator`, `OrganizationValidator`, `ActivationValidator`) |
+| Formularios con íconos y mensajes | `ui/screens/common/Common.kt` → `AppTextField` (ícono de advertencia o check y mensaje animado) |
+| Herencia y polimorfismo | `UserRole` (sellada, 4 subclases), `ValidationRule` (abstracta, 11 reglas), `AppException` (sellada) |
+| Manejo de excepciones | `AppException` (errores de negocio), `try-catch` en ViewModels, `RemoteErrors` (sin conexión, HTTP 400/404/500, timeout) |
+| Animaciones | `Crossfade`, `AnimatedContent` (login ↔ registro, pantallas), `AnimatedVisibility` (errores, FAB), `animateColorAsState`, `animateFloatAsState` (logo), `animateContentSize` |
+| Personalización visual | Tema propio (azul marino, verde azulado, naranjo), logo vectorial `ic_logo.xml`, ícono de la app, nombre **ActivaPro** |
+| Recursos nativos | **Cámara** (permiso `CAMERA` en tiempo de ejecución + `FileProvider`), **Galería** (Photo Picker), almacenamiento interno |
+| Microservicios | `backend/` (Spring Boot, 2 servicios) consumidos con Retrofit |
+| API externa | `jsonplaceholder.typicode.com/posts` con Retrofit |
+| Pruebas unitarias | `app/src/test/` (Kotest + MockK), cobertura de lógica > 80 % |
+| APK firmado | `app/keystore/agencia-release.jks` + `signingConfigs` en `app/build.gradle.kts` |
 
 ## Tecnologías
 
@@ -35,75 +72,57 @@ La gestión actual de oportunidades es manual y la información queda dispersa e
 |---|---|
 | Lenguaje | Kotlin |
 | UI | Jetpack Compose + Material Design 3 |
-| Arquitectura | MVVM (ViewModel + estado con Compose) |
-| Persistencia | SQLite nativo (`SQLiteOpenHelper`) |
-| Consumo de API | Retrofit 2 + Gson + corutinas (API externa y microservicios propios) |
-| Backend | Spring Boot 3 (Java 17) + JPA + H2, dos microservicios |
-| Pruebas | Kotest + JUnit 5 + MockK + coroutines-test (unitarias) y Compose UI Test |
-| Build | Gradle (Kotlin DSL) · AGP 9.x · Android Studio |
-| Control de versiones | Git y GitHub |
+| Arquitectura | MVVM |
+| Persistencia | Room 2.8 (KSP) |
+| Red | Retrofit 2 + Gson + corutinas |
+| Backend | Spring Boot 3 (Java 17) + JPA + H2 |
+| Pruebas | Kotest + JUnit 5 + MockK + kotlinx-coroutines-test |
+| Build | Gradle Kotlin DSL · AGP 9 · Android Studio |
 
-Quedan pendientes: notificaciones locales (ver Próximos pasos).
-
-## Arquitectura MVVM
+## Estructura del proyecto
 
 ```
 app/src/main/java/com/example/julioyclaudioproyecto/
-├── MainActivity.kt          Punto de entrada: crea el repositorio y los ViewModels
-├── data/
-│   └── model/               MODEL: un archivo por modelo, enum o DTO remoto, más reglas y fechas
-├── local/                   Base SQLite con datos ficticios y sesión
-├── remote/                  Retrofit: ApiService (jsonplaceholder), OportunidadesApi, OrganizacionesApi
-├── repository/              AgenciaRepository (SQLite), PostRepository y repositorios remotos
-├── ui/
-│   ├── screens/             VIEW: pantallas en Jetpack Compose, una carpeta por sección
-│   │   ├── AppRoot.kt       Decide entre login y la app según la sesión
-│   │   ├── login/           Inicio de sesión
-│   │   ├── home/            Pantalla principal con la barra de pestañas
-│   │   ├── opportunities/   Listado, detalle y formulario de oportunidades
-│   │   ├── alerts/          Alertas internas
-│   │   ├── organizations/   Organizaciones y contactos
-│   │   ├── remote/          Microservicios y API externa (posts)
-│   │   ├── profile/         Cuenta del usuario y cierre de sesión
-│   │   └── common/          Componentes compartidos
-│   └── theme/               Tema Material 3
-└── viewmodel/               VIEWMODEL: App, Auth, Post, RemoteOpportunity, RemoteOrganization, fábricas y navegación
+├── MainActivity.kt          Crea la base Room, el repositorio y los ViewModels
+├── data/model/              Modelos, enums, roles (UserRole), permisos y excepciones
+├── local/                   Room: AppDatabase, dao/, entity/, datos demo, sesión, fotos
+├── remote/                  Retrofit: API externa, microservicios y manejo de errores de red
+├── repository/              AgenciaRepository (Room) y repositorios remotos
+├── validation/              Reglas y validadores de formularios
+├── viewmodel/               AuthViewModel, AppViewModel, ViewModels remotos y fábricas
+└── ui/
+    ├── screens/
+    │   ├── AppRoot.kt       Decide entre autenticación y la app según la sesión
+    │   ├── login/           Login, registro y recuperación de contraseña
+    │   ├── home/            Pestañas según el rol
+    │   ├── opportunities/   Lista, detalle (con secciones por rol) y formulario
+    │   ├── activations/     Activaciones por confirmar / confirmadas / realizadas
+    │   ├── alerts/          Alertas internas
+    │   ├── organizations/   Organizaciones y contactos
+    │   ├── admin/           Gestión de usuarios (administrador)
+    │   ├── remote/          Microservicios y API externa
+    │   ├── profile/         Perfil, foto y contraseña
+    │   └── common/          Componentes compartidos (campos, avatar, fotos)
+    └── theme/               Colores y tema Material 3
 ```
 
-Flujo de dependencias: `ui` -> `viewmodel` -> `repository` -> `local` o `remote`. Las pantallas solo leen el estado del ViewModel y le notifican eventos; nunca acceden a la base de datos.
+Flujo: `ui` → `viewmodel` → `validation` / `repository` → `local` (Room) o `remote` (Retrofit). Las pantallas solo leen estado y envían eventos al ViewModel.
 
 ## Cómo ejecutar
 
-1. Clonar el repositorio:
+1. Clonar el repositorio y abrirlo en **Android Studio**. Esperar la sincronización de Gradle.
+2. (Opcional, para la pestaña Remoto) levantar los microservicios:
    ```bash
-   git clone <URL-DEL-REPOSITORIO>
+   cd backend/oportunidades-service && mvn spring-boot:run
+   cd backend/organizaciones-service && mvn spring-boot:run
    ```
-2. Abrir la carpeta en **Android Studio** y esperar la sincronización de Gradle.
-3. Ejecutar en un emulador o dispositivo Android (minSdk 24).
+3. Ejecutar la app en un emulador o dispositivo (minSdk 24) e ingresar con una cuenta de prueba.
 
-### Cuentas de prueba (ficticias)
+La base local `agencia_room.db` se crea al primer arranque con usuarios, organizaciones, contactos, eventos y oportunidades ficticias. Para reiniciar los datos, borrar los datos de la app desde el emulador.
 
-| Correo | Contraseña |
-|---|---|
-| `usuario1@demo.cl` | `1234` |
-| `usuario2@demo.cl` | `1234` |
-| `usuario3@demo.cl` | `1234` |
+## Endpoints
 
-Al primer arranque la base de datos se crea con organizaciones, contactos, eventos y oportunidades de ejemplo. Si ya tenías la app instalada de una versión anterior, desinstálala para que se creen los usuarios nuevos; lo mismo sirve para reiniciar los datos. Desinstala la app o borra sus datos desde el emulador.
-
-## Endpoints utilizados
-
-### API externa (Retrofit): `https://jsonplaceholder.typicode.com/`
-
-| Método | Ruta | Uso en la app |
-|---|---|---|
-| GET | `/posts` | Lista los posts en Remoto > Posts |
-| GET | `/posts/{id}` | Consulta un post |
-| POST | `/posts` | Crea un post |
-| PUT | `/posts/{id}` | Edita un post |
-| DELETE | `/posts/{id}` | Elimina un post |
-
-### Microservicio de oportunidades: `http://10.0.2.2:8081/`
+### Microservicio de oportunidades — `http://10.0.2.2:8084/`
 
 | Método | Ruta |
 |---|---|
@@ -113,7 +132,7 @@ Al primer arranque la base de datos se crea con organizaciones, contactos, event
 | PUT | `/api/oportunidades/{id}` |
 | DELETE | `/api/oportunidades/{id}` |
 
-### Microservicio de organizaciones: `http://10.0.2.2:8082/`
+### Microservicio de organizaciones — `http://10.0.2.2:8085/`
 
 | Método | Ruta |
 |---|---|
@@ -123,61 +142,56 @@ Al primer arranque la base de datos se crea con organizaciones, contactos, event
 | PUT | `/api/organizaciones/{id}` |
 | DELETE | `/api/organizaciones/{id}` |
 
-## Microservicios y API REST
+### API externa — `https://jsonplaceholder.typicode.com/`
 
-La carpeta `backend/` contiene dos microservicios Spring Boot (oportunidades en el puerto 8081 y organizaciones en el 8082) con CRUD completo y persistencia H2 en archivo. La pestaña **Remoto** de la app los consume con Retrofit y también consume la API externa `jsonplaceholder.typicode.com/posts` (GET, POST, PUT, DELETE).
+| Método | Ruta | Uso |
+|---|---|---|
+| GET | `/posts` | Lista en Remoto > Posts |
+| GET | `/posts/{id}` | Consulta un post |
+| POST | `/posts` | Crea un post |
+| PUT | `/posts/{id}` | Edita un post |
+| DELETE | `/posts/{id}` | Elimina un post |
 
-```bash
-cd backend/oportunidades-service && mvn spring-boot:run
-cd backend/organizaciones-service && mvn spring-boot:run
-```
-
-El emulador accede al computador mediante `10.0.2.2`. Los datos del microservicio no se mezclan con los de SQLite ni con los posts externos: cada sección de la pestaña Remoto usa su propio ViewModel y repositorio. Más detalle en `backend/README.md` y `docs/`.
+`10.0.2.2` es la dirección con la que el emulador llega al `localhost` del computador. Las URLs están en `remote/ApiConfig.kt`.
 
 ## Pruebas unitarias
 
-4 pruebas unitarias con Kotest y MockK sobre `PostRepository` y `PostViewModel`, más 1 prueba de interfaz (`PostScreenTest`) en `androidTest`. Desde Android Studio, clic derecho sobre `app/src/test` > *Run Tests*, o por terminal:
+145 pruebas en `app/src/test/` con Kotest, MockK y coroutines-test:
+
+| Archivo | Qué prueba |
+|---|---|
+| `ValidationRulesTest` | Cada regla de validación |
+| `FormValidatorsTest` | Validadores de login, registro, oportunidad, organización y activación |
+| `RolesAndRulesTest` | Permisos de los 4 roles, reglas de estado, fechas, hash de contraseñas |
+| `AuthViewModelTest` | Login, registro, recuperación, perfil, contraseña, logout |
+| `AppViewModelTest` | Carga según rol, permisos, oportunidades, gestiones, activaciones, evidencias, usuarios |
+| `AgenciaRepositoryTest`, `RepositoryExtraTest` | Repositorio Room (DAOs simulados) y repositorios Retrofit |
+| `RemoteViewModelsTest`, `PostViewModelTest`, `PostRepositoryTest` | ViewModels remotos y manejo de errores de red |
+
+Cobertura de líneas: **ViewModel 94 %**, **Repository 98 %**, validación 100 %.
 
 ```bash
-./gradlew test
+./gradlew testDebugUnitTest
+./gradlew createDebugUnitTestCoverageReport
 ```
 
-## APK firmado y llave
+El informe de cobertura queda en `app/build/reports/coverage/test/debug/index.html`.
 
-El keystore está en `app/keystore/agencia-release.jks` y la configuración de firma en `app/build.gradle.kts` (bloque `signingConfigs`, alias `agencia`). Es una llave de uso académico, no de producción.
+## APK firmado
 
-Generar el APK: **Build > Generate Signed App Bundle / APK > APK > release** (elegir el keystore existente) o por terminal:
+- Llave: `app/keystore/agencia-release.jks` (alias `agencia`, uso académico).
+- Configuración de firma: bloque `signingConfigs` en `app/build.gradle.kts`.
+- Generar: **Build > Generate Signed App Bundle / APK > APK > release**, o `./gradlew assembleRelease`.
+- Salida: `app/build/outputs/apk/release/app-release.apk`. Copia para la entrega: `entrega/ActivaPro-release.apk`.
 
-```bash
-./gradlew assembleRelease
-```
+## Trabajo en equipo
 
-El archivo queda en `app/build/outputs/apk/release/app-release.apk`. Para la entrega, copiarlo a `entrega/app-release.apk`.
-
-Capturas del APK firmado y del `.jks`: carpeta `docs/capturas/` (ver `docs/capturas/LEEME.md`).
-
-## Planificación y trabajo en equipo
-
-- GitHub: commits de ambos integrantes (guía de commits en `docs/DEFENSA.md`).
-- Trello: tablero con tareas repartidas (plan en `docs/TRELLO.md`).
+- GitHub: commits de ambos integrantes.
+- Trello: tablero con las tareas repartidas (`docs/TRELLO.md`).
 
 ## Datos y privacidad
 
-El caso exige trabajar solo con información ficticia, pública o autorizada. Por eso:
-
-- Todos los nombres, correos, teléfonos, organizaciones y costos son **ficticios**.
-- No se usan RUT, domicilios, datos de salud ni datos financieros o laborales reales.
-- No hay integración con sistemas, correos o redes sociales reales, ni se envían mensajes a terceros.
-- La ubicación se representa con comuna y región, sin seguimiento del dispositivo.
-- Las contraseñas de prueba son solo para uso académico y no representan una solución de seguridad productiva.
-
-## Próximos pasos
-
-- [ ] Notificaciones locales para recordatorios (WorkManager)
-- [x] Backend con Spring Boot y consumo con Retrofit
-- [ ] Mapa con ubicaciones ficticias y calendario de eventos
-- [ ] Funcionamiento parcial sin conexión e indicadores generales
-- [x] APK firmado en modo release
+Todos los nombres, correos, teléfonos, organizaciones y costos son ficticios. No se usan datos personales reales, no se envían correos ni mensajes a terceros (el código de recuperación es simulado) y las fotos de evidencia quedan solo en el almacenamiento interno de la app.
 
 ## Licencia
 

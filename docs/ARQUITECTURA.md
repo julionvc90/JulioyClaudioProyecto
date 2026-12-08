@@ -4,8 +4,9 @@ La app sigue MVVM y mantiene la misma estructura de carpetas que el proyecto de 
 
 ```
 app/src/main/java/com/example/julioyclaudioproyecto/
-├── data/model/        Modelos y DTOs (User, Event, Post, RemoteOpportunity, RemoteOrganization)
-├── local/             SQLite (AgenciaDbHelper) y sesión
+├── data/model/        Modelos, roles (UserRole), permisos, excepciones y DTOs remotos
+├── local/             Room (AppDatabase, dao/, entity/), datos demo, sesión y fotos
+├── validation/        Reglas y validadores de formularios
 ├── remote/            ApiService, RetrofitInstance, OportunidadesApi, OrganizacionesApi, MicroserviceInstance, ApiConfig
 ├── repository/        AgenciaRepository, PostRepository, RemoteOpportunityRepository, RemoteOrganizationRepository
 ├── viewmodel/         AppViewModel, AuthViewModel, PostViewModel, RemoteOpportunityViewModel, RemoteOrganizationViewModel
@@ -25,7 +26,7 @@ La vista nunca llama a Retrofit; solo lee estado del ViewModel.
 
 | Pestaña | Origen |
 |---|---|
-| Oportunidades, Alertas, Organizaciones, Cuenta | SQLite local |
-| Remoto > Oportunidades | Microservicio 8081 |
-| Remoto > Organizaciones | Microservicio 8082 |
+| Oportunidades, Activaciones, Alertas, Organizaciones, Usuarios, Cuenta | Room (base local) |
+| Remoto > Oportunidades | Microservicio 8084 |
+| Remoto > Organizaciones | Microservicio 8085 |
 | Remoto > Posts | API externa jsonplaceholder |
