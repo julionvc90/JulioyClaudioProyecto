@@ -8,7 +8,7 @@ object OrganizationValidator {
             "name" to Validator.check(name, Required("Ingresa el nombre"), MinLength(3), MaxLength(80)),
             "type" to Validator.check(type, Required("Selecciona el tipo")),
             "commune" to Validator.check(commune, Required("Ingresa la comuna")),
-            "region" to Validator.check(region, Required("Ingresa la región"))
+            "region" to Validator.check(region, Required("Ingresa la región")),
         )
 
     fun contact(name: String, area: String, email: String, phone: String): Map<String, String> =

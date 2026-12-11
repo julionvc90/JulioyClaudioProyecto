@@ -187,7 +187,7 @@ El informe de cobertura queda en `app/build/reports/coverage/test/debug/index.ht
 ## Trabajo en equipo
 
 - GitHub: commits de ambos integrantes.
-- Trello: tablero con las tareas repartidas (`docs/TRELLO.md`).
+- Trello: [tablero ActivaPro - DSY1105](https://trello.com/b/YtbZ2f2N/activapro-dsy1105) con las tareas repartidas (`docs/TRELLO.md`). Captura del tablero en `docs/capturas/trello-tablero.jpg`.
 
 ## Datos y privacidad
 
