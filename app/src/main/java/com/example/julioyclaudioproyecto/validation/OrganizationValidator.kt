@@ -9,7 +9,7 @@ object OrganizationValidator {
             "type" to Validator.check(type, Required("Selecciona el tipo")),
             "commune" to Validator.check(commune, Required("Ingresa la comuna")),
             "region" to Validator.check(region, Required("Ingresa la región")),
-        )
+            )
 
     fun contact(name: String, area: String, email: String, phone: String): Map<String, String> =
         AuthValidator.clean(

@@ -160,7 +160,6 @@ class AppViewModel(
         refreshAll()
     }
 
-    /** Recarga todo lo que ve el usuario. El ejecutivo solo recibe sus propias oportunidades. */
     fun refreshAll() {
         val user = currentUser ?: return
         val forced = user.role.forcedResponsible(user.id)

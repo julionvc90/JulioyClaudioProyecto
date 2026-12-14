@@ -96,7 +96,7 @@ fun OrganizationsTab(vm: AppViewModel) {
         OrganizationDialog(
             initial = null,
             onDismiss = { showOrgDialog = false },
-            onSave = { name, type, industry, commune, region ->
+            onSave = { name, type, industry, commune, region->
                 vm.saveOrganization(null, name, type, industry, commune, region)
                     .also { if (it.isEmpty()) showOrgDialog = false }
             }
